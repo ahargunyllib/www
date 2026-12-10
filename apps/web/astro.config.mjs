@@ -9,6 +9,10 @@ const hiddenPages = ["/services"];
 export default defineConfig({
   site: "https://ahargunyllib.dev",
   output: "static",
+  // Write /uses as uses.html, so Cloudflare serves /uses without redirecting to /uses/.
+  // Canonical URLs on every page have no trailing slash.
+  trailingSlash: "never",
+  build: { format: "file" },
   integrations: [
     sitemap({
       filter: (page) =>
