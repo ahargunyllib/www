@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "sync": "astro sync",
+    "sync": "CONTENT_TYPES_ONLY=1 astro sync",
     "build": "astro build",
     "preview": "astro preview",
     "typecheck": "CONTENT_TYPES_ONLY=1 astro check"

@@ -11,7 +11,7 @@
     "build": "vp run -r build",
     "typecheck": "vp run -r typecheck",
     "knip": "knip",
-    "ready": "vp check && vp run knip && vp run -r typecheck",
+    "ready": "vp run -r sync && vp check && vp run knip && vp run -r typecheck",
     "db:generate": "vp run --filter api db:generate",
     "prepare": "vp config --no-agent"
   },
