@@ -24,17 +24,27 @@ jobs:
     runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     environment: production
+    env:
+      # Until the Cloudflare token is set, the deploy is skipped instead of failing.
+      HAS_CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
     steps:
+      - name: Skip without a Cloudflare token
+        if: env.HAS_CLOUDFLARE_TOKEN != 'true'
+        run: echo "::notice::CLOUDFLARE_API_TOKEN isn't set in the production environment, so nothing was deployed."
       - uses: actions/checkout@v7.0.1
+        if: env.HAS_CLOUDFLARE_TOKEN == 'true'
       - uses: voidzero-dev/setup-vp@v1.22.0
+        if: env.HAS_CLOUDFLARE_TOKEN == 'true'
         with:
           node-version-file: .node-version
           cache: true
           run-install: false
       - run: vp install --frozen-lockfile
+        if: env.HAS_CLOUDFLARE_TOKEN == 'true'
       # Use pnpm, not `vp run`: Vite+ tasks run in a clean environment without these secrets,
       # and its task cache could skip the deploy.
       - name: Deploy with Alchemy
+        if: env.HAS_CLOUDFLARE_TOKEN == 'true'
         run: pnpm run deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
