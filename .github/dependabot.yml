@@ -1,0 +1,79 @@
+version: 2
+
+# Dependabot updates both npm packages and GitHub Actions.
+updates:
+  # npm packages. Versions live in the pnpm catalog in pnpm-workspace.yaml.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    # Wait a few days before proposing a new version. pnpm also refuses
+    # versions that are too new, so an earlier update would fail to install.
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: "chore"
+      include: scope
+    groups:
+      # Alchemy v2 is in beta. Update its packages together.
+      alchemy:
+        patterns:
+          - "alchemy"
+          - "@alchemy.run/*"
+      # Effect packages must stay on the same version. Update them together,
+      # also for major updates.
+      effect:
+        patterns:
+          - "effect"
+          - "@effect/*"
+      # Drizzle 1.0 is a release candidate: drizzle-orm and drizzle-kit move together.
+      drizzle:
+        patterns:
+          - "drizzle-orm"
+          - "drizzle-kit"
+      orpc:
+        patterns:
+          - "@orpc/*"
+      lint-toolchain:
+        # vite-plus pins oxlint and oxfmt, and oxlint needs a matching oxlint-tsgolint;
+        # they only work bumped together. Dependabot does not bump the `vite` alias in the
+        # pnpm catalog: when vite-plus moves, set it by hand to the vite-plus-core version
+        # that vite-plus pins.
+        patterns:
+          - "vite-plus"
+          - "oxlint"
+          - "oxlint-tsgolint"
+          - "oxfmt"
+          - "ultracite"
+      non-major:
+        update-types:
+          - minor
+          - patch
+        exclude-patterns:
+          # These move only with their own group, never one by one here.
+          - "alchemy"
+          - "@alchemy.run/*"
+          - "effect"
+          - "@effect/*"
+          - "drizzle-orm"
+          - "drizzle-kit"
+          - "@orpc/*"
+          - "vite-plus"
+          - "oxlint"
+          - "oxlint-tsgolint"
+          - "oxfmt"
+          - "ultracite"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions:
+        patterns:
+          - "*"

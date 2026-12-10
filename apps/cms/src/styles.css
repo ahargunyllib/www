@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+  }
+
+  body {
+    @apply bg-white text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100;
+  }
+}
+
+/* Rendered Markdown in the post preview. */
+.prose-preview {
+  @apply space-y-4 leading-relaxed;
+
+  & h1 {
+    @apply text-2xl font-semibold;
+  }
+  & h2 {
+    @apply mt-8 text-xl font-semibold;
+  }
+  & h3 {
+    @apply mt-6 text-lg font-semibold;
+  }
+  & a {
+    @apply underline underline-offset-2;
+  }
+  & ul {
+    @apply list-disc space-y-1 pl-6;
+  }
+  & ol {
+    @apply list-decimal space-y-1 pl-6;
+  }
+  & code {
+    @apply rounded bg-neutral-100 px-1 font-mono text-sm dark:bg-neutral-800;
+  }
+  & pre {
+    @apply overflow-x-auto rounded-lg bg-neutral-100 p-4 dark:bg-neutral-900;
+  }
+  & pre code {
+    @apply bg-transparent p-0;
+  }
+  & blockquote {
+    @apply border-l-2 border-neutral-300 pl-4 text-neutral-600 dark:border-neutral-700 dark:text-neutral-400;
+  }
+  & img {
+    @apply max-w-full rounded-lg;
+  }
+}

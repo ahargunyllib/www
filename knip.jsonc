@@ -1,0 +1,19 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": true,
+  "workspaces": {
+    ".": {
+      // Alchemy deploys every app from the root stack file.
+      "entry": ["alchemy.run.ts"],
+    },
+    "apps/web": {
+      "entry": ["src/pages/**/*.astro"],
+    },
+    "apps/api": {
+      "entry": ["src/index.ts"],
+    },
+    "apps/cms": {
+      "entry": ["src/main.tsx", "src/routes/**/*.tsx"],
+    },
+  },
+}

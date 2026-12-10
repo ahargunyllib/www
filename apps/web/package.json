@@ -1,0 +1,26 @@
+{
+  "name": "web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The website at ahargunyllib.dev. Static: content comes from the api at build time.",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "sync": "astro sync",
+    "build": "astro build",
+    "preview": "astro preview",
+    "typecheck": "CONTENT_TYPES_ONLY=1 astro check"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "catalog:",
+    "@orpc/client": "catalog:",
+    "@www/contracts": "catalog:",
+    "astro": "catalog:"
+  },
+  "devDependencies": {
+    "@astrojs/check": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

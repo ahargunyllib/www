@@ -1,0 +1,42 @@
+{
+  "name": "www",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Personal website of Nugraha Billy Viandy: the site, its CMS, and the API behind it.",
+  "type": "module",
+  "scripts": {
+    "dev": "alchemy dev",
+    "deploy": "ALCHEMY_STAGE=prod alchemy deploy --yes",
+    "destroy": "ALCHEMY_STAGE=prod alchemy destroy --yes",
+    "build": "vp run -r build",
+    "typecheck": "vp run -r typecheck",
+    "knip": "knip",
+    "ready": "vp check && vp run knip && vp run -r typecheck",
+    "db:generate": "vp run --filter api db:generate",
+    "prepare": "vp config --no-agent"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:",
+    "@effect/platform-node": "catalog:",
+    "@types/node": "catalog:",
+    "alchemy": "catalog:",
+    "effect": "catalog:",
+    "knip": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "typescript": "catalog:",
+    "ultracite": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.9.0",
+      "onFail": "download"
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

@@ -1,0 +1,70 @@
+import { describe, expect, test } from "vite-plus/test";
+
+import { collections, Experience, Services } from "./content.ts";
+import { describeFields, emptyValue } from "./fields.ts";
+
+describe("describeFields", () => {
+  test("reads titles, widgets, and options from the schema", () => {
+    const fields = describeFields(Experience);
+    const byName = Object.fromEntries(
+      fields.map((field) => [field.name, field])
+    );
+
+    expect(byName.role).toMatchObject({
+      title: "Role",
+      widget: "text",
+      optional: false,
+    });
+    expect(byName.type).toMatchObject({
+      widget: "select",
+      options: ["full-time", "internship", "contract", "volunteer"],
+    });
+    expect(byName.description?.widget).toBe("textarea");
+    expect(byName.technologies?.widget).toBe("list");
+  });
+
+  test("keeps the inner field's metadata through nullable and optional", () => {
+    const endDate = describeFields(Experience).find(
+      (field) => field.name === "endDate"
+    );
+    expect(endDate).toMatchObject({
+      title: "End",
+      widget: "month",
+      optional: true,
+      nullable: true,
+    });
+
+    const phone = describeFields(Services).find(
+      (field) => field.name === "phone"
+    );
+    expect(phone).toMatchObject({
+      title: "Phone",
+      optional: true,
+      nullable: false,
+    });
+  });
+
+  test("describes every collection the CMS edits", () => {
+    for (const { schema } of Object.values(collections)) {
+      expect(() => describeFields(schema)).not.toThrow();
+    }
+  });
+});
+
+describe("emptyValue", () => {
+  test("starts a new record from values the form can show", () => {
+    const values = Object.fromEntries(
+      describeFields(Experience).map((field) => [field.name, emptyValue(field)])
+    );
+    expect(values).toEqual({
+      role: "",
+      organization: "",
+      type: "full-time",
+      startDate: "",
+      endDate: null,
+      description: "",
+      technologies: [],
+      highlights: [],
+    });
+  });
+});

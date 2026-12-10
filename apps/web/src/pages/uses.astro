@@ -1,0 +1,107 @@
+---
+import Footer from "@/components/footer.astro";
+import Layout from "@/components/layout.astro";
+import Section from "@/components/section.astro";
+
+import type { UsesCategory } from "@www/contracts";
+import { getContent } from "@/lib/content";
+
+const { uses } = await getContent();
+
+const groupedUses: Record<UsesCategory, typeof uses> = {
+  hardware: [],
+  os: [],
+  software: [],
+};
+for (const item of uses) {
+  groupedUses[item.category].push(item);
+}
+
+const categoryLabels: Record<UsesCategory, string> = {
+  hardware: "Hardware",
+  os: "Operating System",
+  software: "Software",
+};
+
+const categoryOrder: UsesCategory[] = ["hardware", "os", "software"];
+---
+
+<Layout
+  title="Uses - Nugraha Billy Viandy"
+  description="Tools, software, and hardware I use for development, security research, and competitive programming."
+  canonical="https://ahargunyllib.dev/uses"
+>
+  <Section>
+    <h1>Uses</h1>
+    <p class="text-secondary" style="margin-bottom: 48px;">
+      Tools, software, and hardware I use for development, security research,
+      and competitive programming.
+    </p>
+
+    {categoryOrder
+        .filter((category) => groupedUses[category].length > 0)
+        .map((category) => (
+          <div class="uses-category">
+            <h2 class="category-title">{categoryLabels[category]}</h2>
+            <div class="uses-list">
+              {groupedUses[category].map((item) => (
+                <div class="use-item">
+                  {item.url ? (
+                    <a href={item.url} class="use-name">
+                      {item.name}
+                    </a>
+                  ) : (
+                    <span class="use-name">{item.name}</span>
+                  )}
+                  <p class="use-description text-secondary">
+                    {item.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+  </Section>
+
+  <Footer/>
+</Layout>
+
+<style>
+  .uses-category {
+    margin-bottom: var(--space-8);
+  }
+
+  .uses-category:last-of-type {
+    margin-bottom: 0;
+  }
+
+  .category-title {
+    font-size: var(--text-h2);
+    margin-bottom: var(--space-4);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .uses-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .use-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .use-name {
+    font-weight: 500;
+    font-size: var(--text-body);
+    line-height: var(--leading-normal);
+  }
+
+  .use-description {
+    margin-bottom: 0;
+    line-height: var(--leading-relaxed);
+  }
+</style>

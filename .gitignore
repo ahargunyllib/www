@@ -1,0 +1,24 @@
+# macOS
+.DS_Store
+
+# Dependencies and build output
+node_modules/
+dist/
+.astro/
+.wrangler/
+*.tsbuildinfo
+
+# Secrets never live in committed files
+.env
+.env.*
+!.env.example
+
+# Alchemy local state
+.alchemy/
+
+# Local agent settings
+.claude/settings.local.json
+
+# Editor settings: only the shared ones are committed
+.vscode/*
+!.vscode/settings.json

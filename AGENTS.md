@@ -1,0 +1,23 @@
+# AGENTS.md
+
+The site's content lives in D1, not in files. `apps/web` is static and reads it from the api at build time, so a web build needs a running api (`vp run dev` at the root starts everything).
+
+## Content model
+
+`packages/contracts/src/content.ts` is the single source of truth. Each schema field's `.meta({ title, description, widget })` is what the CMS form shows, through `describeFields` in `fields.ts`.
+
+- **Adding a field** needs no migration: records are JSON validated against these schemas. Make it optional, or give existing records a value, because `site.content` validates every record and a record that no longer fits fails the web build.
+- **Adding a section**: add its schema to `singletons` or `collections` and to `SiteContent`. The CMS picks it up from the registry; the web page reads it from `getContent()` in `apps/web/src/lib/content.ts`.
+- **Posts** (blog, solution, writeup) are Markdown with kind-specific `meta`. `apps/web/src/content.config.ts` loads them into Astro collections so pages keep `getCollection()` and `render()`.
+
+## Database
+
+Schema: `apps/api/src/db/schema.ts`. After changing it, run `vp run db:generate` and commit the new folder in `apps/api/migrations`. Alchemy applies migrations on `dev` and `deploy`.
+
+## Sign-in
+
+GitHub only, limited to `ADMIN_EMAILS`, checked when a user or session is created (`apps/api/src/auth.ts`). Any session is an admin. To try the CMS locally without a GitHub OAuth app, insert a `user` and `session` row into the local D1 file under `.alchemy/local/d1/` and set the cookie `better-auth.session_token=<token>.<base64 HMAC-SHA256 of the token keyed by BETTER_AUTH_SECRET>` (URL-encoded).
+
+## Domains
+
+`api.ahargunyllib.dev` and `cdn.ahargunyllib.dev` belong to another project (home), which is why the api is `www-api`. Domains attach only when `ALCHEMY_STAGE=prod`, which the `deploy` script sets.
