@@ -1,6 +1,7 @@
 import { implement, ORPCError } from "@orpc/server";
 import { contract } from "@www/contracts";
 
+import * as agents from "./agents.ts";
 import type { Session } from "./auth.ts";
 import * as content from "./content.ts";
 import type { Database } from "./db/index.ts";
@@ -146,6 +147,19 @@ export const router = base.router({
         context.bucket,
         input.id,
         input.force
+      );
+    }),
+  },
+  agents: {
+    list: admin.agents.list.handler(
+      async ({ context }) =>
+        await agents.listAgents(context.db, context.session.user.id)
+    ),
+    disconnect: admin.agents.disconnect.handler(async ({ context, input }) => {
+      await agents.disconnectAgent(
+        context.db,
+        context.session.user.id,
+        input.clientId
       );
     }),
   },

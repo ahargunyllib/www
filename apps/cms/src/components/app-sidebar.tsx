@@ -154,6 +154,9 @@ export const AppSidebar = ({
             link={{ to: "/deleted" }}
           />
         </Group>
+        <Group label="Access">
+          <NavItem href="/agents" label="Agents" link={{ to: "/agents" }} />
+        </Group>
       </SidebarContent>
       <SidebarFooter className="gap-5 px-4 pb-6">
         <PublishPanel />

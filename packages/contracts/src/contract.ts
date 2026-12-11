@@ -164,6 +164,23 @@ export type ContentProblem = z.infer<typeof ContentProblem>;
 /** The data of the PRECONDITION_FAILED error a publish of broken content fails with. */
 export const ProblemsData = z.object({ problems: z.array(ContentProblem) });
 
+/** An agent (an MCP client) the signed-in admin allowed to work on the site. */
+export const Agent = z.object({
+  clientId: z.string(),
+  /** The name the client registered with, if it gave one. */
+  name: z.string().nullable(),
+  /** The client's website, if it gave one. */
+  uri: z.string().nullable(),
+  /** When the admin allowed it. */
+  connectedAt: Timestamp,
+  /**
+   * When it last got a token, if it ever refreshed one. Clients refresh about once an hour while
+   * they work, so this is when it was last active, give or take an hour.
+   */
+  lastActiveAt: Timestamp.nullable(),
+});
+export type Agent = z.infer<typeof Agent>;
+
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const Dimension = z.number().int().positive();
 
@@ -266,6 +283,12 @@ export const contract = {
     remove: oc
       .input(z.object({ id: z.string(), force: z.boolean().optional() }))
       .output(z.void()),
+  },
+  agents: {
+    /** The agents the signed-in admin allowed, most recently connected first. */
+    list: oc.output(z.array(Agent)),
+    /** Cuts an agent off at once: its tokens stop working and it has to be allowed again. */
+    disconnect: oc.input(z.object({ clientId: z.string() })).output(z.void()),
   },
   publish: {
     status: oc.output(PublishStatus),
