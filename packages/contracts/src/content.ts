@@ -104,6 +104,17 @@ export const Project = z.object({
   techStack: list("Tech stack"),
   githubUrl: optionalUrl("GitHub URL"),
   liveUrl: optionalUrl("Live URL"),
+  image: z.url().optional().meta({
+    title: "Image",
+    description:
+      "A screenshot, shown on featured projects. Upload it in Media and paste its URL.",
+    widget: "url",
+  }),
+  featured: z.boolean().optional().meta({
+    title: "Featured",
+    description:
+      "Featured projects lead the Projects section; the rest sit under More projects. While none is featured, the first four lead.",
+  }),
 });
 export type Project = z.infer<typeof Project>;
 

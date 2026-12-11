@@ -7,9 +7,14 @@
       "entry": ["alchemy.run.ts"],
     },
     "apps/web": {
-      "entry": ["src/pages/**/*.astro"],
-      // Imported from global.css, which knip doesn't read.
-      "ignoreDependencies": ["@www/ui"],
+      "entry": ["src/pages/**/*.{astro,ts}"],
+      // @www/ui is imported from global.css, which knip doesn't read. The static @fontsource
+      // packages are read by path (require.resolve) for the link preview images.
+      "ignoreDependencies": [
+        "@www/ui",
+        "@fontsource/cormorant",
+        "@fontsource/plus-jakarta-sans",
+      ],
     },
     "apps/api": {
       "entry": ["src/index.ts"],

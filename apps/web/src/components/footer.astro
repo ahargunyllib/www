@@ -1,49 +1,55 @@
 ---
 import { getContent } from "@/lib/content";
+import { postNavLinks, usesLink } from "@/lib/site";
 
-const { profile, socialLinks } = await getContent();
+// Layout renders this on every page. Links to post pages appear once they have a post.
+
+const content = await getContent();
+const { profile, socialLinks } = content;
 const currentYear = new Date().getFullYear();
+
+const columns = [
+  [
+    { href: "/", label: "Home" },
+    { href: "/#experience", label: "Experience" },
+    { href: "/#projects", label: "Projects" },
+  ],
+  postNavLinks(content),
+  [
+    ...usesLink(content),
+    { href: "/rss.xml", label: "RSS" },
+    { href: "/analytics", label: "Analytics" },
+  ],
+].filter((column) => column.length > 0);
 ---
 
 <footer class="footer">
   <p class="footer-tagline">Code. Security. Growth.</p>
 
-  <nav class="footer-nav">
-    <div class="nav-column">
-      <a href="/">Home</a>
-      <a href="/#experience">Experience</a>
-      <a href="/#projects">Projects</a>
-    </div>
-    <div class="nav-column">
-      <a href="/blogs">Blogs</a>
-      <a href="/writeups">Writeups</a>
-      <a href="/solutions">Solutions</a>
-      <a href="/shorts">Shorts</a>
-    </div>
-    <div class="nav-column">
-      <a href="/uses">Uses</a>
-      <a href="/status">Status</a>
-      <a href="/analytics">Analytics</a>
-    </div>
+  <nav class="footer-nav" aria-label="Footer">
+    {columns.map((column) => (
+      <div class="nav-column">
+        {column.map((link) => <a href={link.href}>{link.label}</a>)}
+      </div>
+    ))}
   </nav>
 
   <div class="footer-connect">
-    <h3 class="connect-title text-small text-tertiary">Connect</h3>
+    <h2 class="connect-title text-small text-tertiary">Connect</h2>
     <div class="connect-links">
       <a href={`mailto:${profile.email}`} class="connect-link text-small">
         Email
       </a>
       {socialLinks.map((link) => (
-          <a href={link.url} class="connect-link text-small">
-            {link.platform}
-          </a>
-        ))}
+        <a href={link.url} class="connect-link text-small">
+          {link.platform}
+        </a>
+      ))}
     </div>
   </div>
 
   <p class="footer-copyright text-tertiary">
-    © {currentYear}
-    {" "}Nugraha Billy Viandy
+    © {currentYear} {profile.name}
   </p>
 </footer>
 
@@ -75,6 +81,7 @@ const currentYear = new Date().getFullYear();
   }
 
   .nav-column a {
+    align-self: flex-start;
     font-size: var(--text-small);
     line-height: var(--leading-normal);
     color: var(--color-text-primary);
@@ -86,8 +93,8 @@ const currentYear = new Date().getFullYear();
 
   .connect-title {
     font-weight: 500;
-    text-transform: uppercase;
     letter-spacing: 0.05em;
+    text-transform: uppercase;
     margin-bottom: var(--space-2);
   }
 
