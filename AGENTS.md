@@ -24,6 +24,10 @@ Schema: `apps/api/src/db/schema.ts`. After changing it, run `vp run db:generate`
 
 GitHub only, limited to `ADMIN_EMAILS`, checked when a user or session is created (`apps/api/src/auth.ts`). Any session is an admin. To try the CMS locally without a GitHub OAuth app, insert a `user` and `session` row into the local D1 file under `.alchemy/local/d1/` and set the cookie `better-auth.session_token=<token>.<base64 HMAC-SHA256 of the token keyed by BETTER_AUTH_SECRET>` (URL-encoded).
 
+## MCP
+
+`/mcp` on the api (`apps/api/src/mcp.ts`) exposes the content as MCP tools that call the same functions as the oRPC router, so add a tool there when you add a CMS action. Better Auth's `mcp` plugin makes the api the OAuth server for it: clients register themselves, the admin signs in and allows them on the CMS's `/connect` page, and tokens are bound to the `/mcp` URL. Discovery lives at `/.well-known/*`, which Hono routes to Better Auth. The OAuth tables come from `auth generate`, with arrays and JSON as plain text because the adapter serializes them on SQLite.
+
 ## Domains
 
 `api.ahargunyllib.dev` and `cdn.ahargunyllib.dev` belong to another project (home), which is why the api is `www-api`. Domains attach only when `ALCHEMY_STAGE=prod`, which the `deploy` script sets.

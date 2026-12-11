@@ -1,17 +1,22 @@
+import { requireMcpAuth } from "@better-auth/mcp";
+import { createMcpHandler } from "@modelcontextprotocol/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 
-import { createAuth, parseAdminEmails } from "./auth.ts";
+import { createAuth, mcpResource, parseAdminEmails } from "./auth.ts";
 import { createDb } from "./db/index.ts";
+import { createMcpServer } from "./mcp.ts";
 import { serveMedia } from "./media.ts";
 import { router } from "./router.ts";
 
 // Routes:
-//   /api/auth/*  Better Auth (GitHub sign-in for the CMS)
-//   /rpc/*       the oRPC contract in @www/contracts
-//   /media/*     uploaded files, public
+//   /api/auth/*     Better Auth (GitHub sign-in for the CMS, and OAuth for MCP clients)
+//   /.well-known/*  OAuth discovery for MCP clients, also served by Better Auth
+//   /rpc/*          the oRPC contract in @www/contracts
+//   /mcp            the content as MCP tools, for agents
+//   /media/*        uploaded files, public
 
 const db = createDb(env.DB);
 
@@ -25,6 +30,27 @@ const auth = createAuth(db, {
 });
 
 const rpcHandler = new RPCHandler(router);
+
+const publishSettings = {
+  token: env.GITHUB_DEPLOY_TOKEN,
+  repository: env.GITHUB_REPOSITORY,
+};
+
+const mcpHandler = createMcpHandler(() =>
+  createMcpServer({
+    db,
+    bucket: env.MEDIA,
+    apiUrl: env.API_URL,
+    publish: publishSettings,
+  })
+);
+
+// Only tokens issued for /mcp get in, and only an admin can allow a client to get one.
+const serveMcp = requireMcpAuth(
+  auth,
+  async (request) => await mcpHandler.fetch(request),
+  { resource: mcpResource(env.API_URL) }
+);
 
 const app = new Hono();
 
@@ -40,9 +66,11 @@ app.use(
 
 app.on(
   ["GET", "POST"],
-  "/api/auth/*",
+  ["/api/auth/*", "/.well-known/*"],
   async (c) => await auth.handler(c.req.raw)
 );
+
+app.all("/mcp", async (c) => await serveMcp(c.req.raw));
 
 app.get(
   "/media/*",
@@ -58,10 +86,7 @@ app.all("/rpc/*", async (c) => {
       db,
       bucket: env.MEDIA,
       apiUrl: env.API_URL,
-      publish: {
-        token: env.GITHUB_DEPLOY_TOKEN,
-        repository: env.GITHUB_REPOSITORY,
-      },
+      publish: publishSettings,
       session,
     },
   });

@@ -1,5 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
+import {
+  createRootRouteWithContext,
+  Outlet,
+  useLocation,
+} from "@tanstack/react-router";
 import { Button } from "@www/ui/components/button";
 import {
   SidebarInset,
@@ -20,7 +24,12 @@ import { authClient } from "@/lib/auth";
 
 const Root = () => {
   const session = authClient.useSession();
+  const pathname = useLocation({ select: (location) => location.pathname });
 
+  // Connecting an agent has its own sign-in, and no editor around it.
+  if (pathname === "/connect") {
+    return <Outlet />;
+  }
   if (session.isPending) {
     return null;
   }
