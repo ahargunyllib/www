@@ -42,3 +42,17 @@ The CMS's Agents page lists the clients the admin allowed and disconnects them t
 ## Domains
 
 `api.ahargunyllib.dev` and `cdn.ahargunyllib.dev` belong to another project (home), which is why the api is `www-api`. Domains attach only when `ALCHEMY_STAGE=prod`, which the `deploy` script sets.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in this repo's GitHub Issues (`ahargunyllib/www`), managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root, created as needed. See `docs/agents/domain.md`.
