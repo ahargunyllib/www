@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
 
-import { collections, Experience, Services } from "./content.ts";
+import { collections, Experience, Services, SocialLink } from "./content.ts";
 import { describeFields, emptyValue, fieldTitle } from "./fields.ts";
 
 describe("describeFields", () => {
@@ -42,6 +42,18 @@ describe("describeFields", () => {
       optional: true,
       nullable: false,
     });
+  });
+
+  test("shows a boolean as an optional switch", () => {
+    const hidden = describeFields(SocialLink).find(
+      (field) => field.name === "hidden"
+    );
+    expect(hidden).toMatchObject({
+      title: "Hidden",
+      widget: "switch",
+      optional: true,
+    });
+    expect(hidden && emptyValue(hidden)).toBeUndefined();
   });
 
   test("describes every collection the CMS edits", () => {

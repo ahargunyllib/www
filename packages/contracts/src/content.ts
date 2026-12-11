@@ -118,6 +118,10 @@ export const SocialLink = z.object({
   platform: text("Platform"),
   url: z.url().meta({ title: "URL", widget: "url" }),
   category: SocialCategory.meta({ title: "Category" }),
+  hidden: z.boolean().optional().meta({
+    title: "Hidden",
+    description: "Keeps the link here but leaves it off the site.",
+  }),
 });
 export type SocialLink = z.infer<typeof SocialLink>;
 
