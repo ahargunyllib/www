@@ -5,6 +5,7 @@ import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 
+import { isConnected } from "./agents.ts";
 import { createAuth, mcpResource, parseAdminEmails } from "./auth.ts";
 import { createDb } from "./db/index.ts";
 import { createMcpServer } from "./mcp.ts";
@@ -48,10 +49,44 @@ const mcpHandler = createMcpHandler(() =>
   })
 );
 
-// Only tokens issued for /mcp get in, and only an admin can allow a client to get one.
+// Answered like any other bad token, so the client asks the admin to connect it again.
+const disconnected = () => {
+  const metadata = new URL(
+    "/.well-known/oauth-protected-resource/mcp",
+    env.API_URL
+  );
+  return Response.json(
+    {
+      jsonrpc: "2.0",
+      error: { code: -32_000, message: "This agent was disconnected" },
+      id: null,
+    },
+    {
+      status: 401,
+      headers: {
+        "WWW-Authenticate": `Bearer error="invalid_token", error_description="This agent was disconnected", resource_metadata="${metadata.href}"`,
+        "Access-Control-Expose-Headers": "WWW-Authenticate",
+      },
+    }
+  );
+};
+
+// Only tokens issued for /mcp get in, and only an admin can allow a client to get one. The token
+// is a JWT, so the consent behind it is checked too, which lets disconnecting take effect at once.
 const serveMcp = requireMcpAuth(
   auth,
-  async (request) => await mcpHandler.fetch(request),
+  async (request, claims) => {
+    const live =
+      typeof claims.azp === "string" &&
+      typeof claims.sub === "string" &&
+      typeof claims.iat === "number" &&
+      (await isConnected(db, {
+        clientId: claims.azp,
+        userId: claims.sub,
+        issuedAt: claims.iat,
+      }));
+    return live ? await mcpHandler.fetch(request) : disconnected();
+  },
   { resource: mcpResource(env.API_URL) }
 );
 

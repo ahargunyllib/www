@@ -15,6 +15,7 @@ import {
 } from "@www/ui/components/command";
 import {
   ArchiveRestore,
+  Bot,
   FileText,
   Image as ImageIcon,
   LayoutList,
@@ -177,6 +178,14 @@ export const CommandMenu = ({
               }}
             >
               <ArchiveRestore /> Recently deleted
+            </CommandItem>
+            <CommandItem
+              value="agents mcp connected apps disconnect access"
+              onSelect={() => {
+                go({ to: "/agents" });
+              }}
+            >
+              <Bot /> Agents
             </CommandItem>
           </CommandGroup>
           <CommandSeparator />

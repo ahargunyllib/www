@@ -37,6 +37,8 @@ GitHub only, limited to `ADMIN_EMAILS`, checked when a user or session is create
 
 `/mcp` on the api (`apps/api/src/mcp.ts`) exposes the content as MCP tools that call the same functions as the oRPC router, so add a tool there when you add a CMS action. Better Auth's `mcp` plugin makes the api the OAuth server for it: clients register themselves, the admin signs in and allows them on the CMS's `/connect` page, and tokens are bound to the `/mcp` URL. Discovery lives at `/.well-known/*`, which Hono routes to Better Auth. The OAuth tables come from `auth generate`, with arrays and JSON as plain text because the adapter serializes them on SQLite.
 
+The CMS's Agents page lists the clients the admin allowed and disconnects them through `apps/api/src/agents.ts`, not Better Auth's endpoints: deleting a consent there leaves refresh tokens working, and deleting a self-registered client is refused. Disconnecting deletes the admin's consent and tokens, and the client once nobody else has it connected. Access tokens are JWTs that live an hour, so `/mcp` also checks that the token's consent still exists and is older than the token. Agents can't list or disconnect agents over MCP.
+
 ## Domains
 
 `api.ahargunyllib.dev` and `cdn.ahargunyllib.dev` belong to another project (home), which is why the api is `www-api`. Domains attach only when `ALCHEMY_STAGE=prod`, which the `deploy` script sets.
