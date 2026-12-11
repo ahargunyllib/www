@@ -19,6 +19,16 @@ One Alchemy stack, [`alchemy.run.ts`](alchemy.run.ts), deploys all of it to Clou
 
 So the site stays static and fast, and an edit is live about two minutes after Publish.
 
+## Edit with an agent (MCP)
+
+The api is also an MCP server at `https://www-api.ahargunyllib.dev/mcp`, so an agent can do anything the CMS does: read and edit content, upload files, and publish. Add it as a remote (HTTP) MCP server, for example:
+
+```sh
+claude mcp add --transport http www https://www-api.ahargunyllib.dev/mcp
+```
+
+In claude.ai, add it as a custom connector with the same URL. The first time, the agent opens the CMS's `/connect` page: sign in with GitHub and choose **Allow**. Only the accounts in `ADMIN_EMAILS` can allow an agent. Locally the URL is `http://localhost:3000/mcp`.
+
 ## Develop
 
 Needs Node 24 and pnpm 12 (or [Vite+](https://viteplus.dev), `vp`).

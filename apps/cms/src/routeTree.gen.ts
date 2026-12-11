@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as MediaRouteImport } from './routes/media'
 import { Route as SingletonsKeyRouteImport } from './routes/singletons.$key'
 import { Route as CollectionsCollectionIndexRouteImport } from './routes/collections.$collection.index'
@@ -20,6 +21,11 @@ import { Route as PostsKindIdRouteImport } from './routes/posts.$kind.$id'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnectRoute = ConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MediaRoute = MediaRouteImport.update({
@@ -56,6 +62,7 @@ const PostsKindIdRoute = PostsKindIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/connect': typeof ConnectRoute
   '/media': typeof MediaRoute
   '/singletons/$key': typeof SingletonsKeyRoute
   '/collections/$collection/$id': typeof CollectionsCollectionIdRoute
@@ -65,6 +72,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/connect': typeof ConnectRoute
   '/media': typeof MediaRoute
   '/singletons/$key': typeof SingletonsKeyRoute
   '/collections/$collection/$id': typeof CollectionsCollectionIdRoute
@@ -75,6 +83,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/connect': typeof ConnectRoute
   '/media': typeof MediaRoute
   '/singletons/$key': typeof SingletonsKeyRoute
   '/collections/$collection/$id': typeof CollectionsCollectionIdRoute
@@ -86,6 +95,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/connect'
     | '/media'
     | '/singletons/$key'
     | '/collections/$collection/$id'
@@ -95,6 +105,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/connect'
     | '/media'
     | '/singletons/$key'
     | '/collections/$collection/$id'
@@ -104,6 +115,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/connect'
     | '/media'
     | '/singletons/$key'
     | '/collections/$collection/$id'
@@ -114,6 +126,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ConnectRoute: typeof ConnectRoute
   MediaRoute: typeof MediaRoute
   SingletonsKeyRoute: typeof SingletonsKeyRoute
   CollectionsCollectionIdRoute: typeof CollectionsCollectionIdRoute
@@ -129,6 +142,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connect': {
+      id: '/connect'
+      path: '/connect'
+      fullPath: '/connect'
+      preLoaderRoute: typeof ConnectRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/media': {
@@ -178,6 +198,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ConnectRoute: ConnectRoute,
   MediaRoute: MediaRoute,
   SingletonsKeyRoute: SingletonsKeyRoute,
   CollectionsCollectionIdRoute: CollectionsCollectionIdRoute,

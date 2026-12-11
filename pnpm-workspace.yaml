@@ -15,8 +15,11 @@ catalog:
   "@astrojs/sitemap": ^3.7.7
   "@base-ui/react": ^1.9.0
   "@better-auth/drizzle-adapter": ^1.7.30
+  "@better-auth/mcp": ^1.7.30
+  "@better-auth/oauth-provider": ^1.7.30
   "@cloudflare/workers-types": ^5.20261201.1
   "@effect/platform-node": ^4.2.0
+  "@modelcontextprotocol/server": ^2.5.0
   "@orpc/client": ^1.17.3
   "@orpc/contract": ^1.17.3
   "@orpc/server": ^1.17.3

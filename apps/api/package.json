@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "catalog:",
+    "@better-auth/mcp": "catalog:",
+    "@modelcontextprotocol/server": "catalog:",
     "@orpc/server": "catalog:",
     "@www/contracts": "catalog:",
     "better-auth": "catalog:",
