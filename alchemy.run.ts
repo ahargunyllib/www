@@ -119,10 +119,15 @@ export default Alchemy.Stack(
         // GitHub's runners, and the build only reads public content, so it needs no cookie.
         // Under `alchemy dev` there's no workers.dev URL, so it falls back to localhost.
         API_URL: api.urls.pipe(
-          Output.map(
-            (urls: string[]) =>
-              urls.find((url) => url.endsWith(".workers.dev")) ?? urls[0]
-          )
+          Output.map((urls: string[]) => {
+            const url =
+              urls.find((candidate) => candidate.endsWith(".workers.dev")) ??
+              urls[0];
+            if (url === undefined) {
+              throw new Error("The api has no URL for the site build");
+            }
+            return url;
+          })
         ),
       },
       dev: {
