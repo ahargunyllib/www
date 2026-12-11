@@ -57,7 +57,7 @@ catalog:
   lucide-react: ^1.88.0
   marked: 17.0.6
   nanoid: ^6.0.2
-  oxfmt: ^0.81.0
+  oxfmt: ^0.82.0
   oxlint: ^1.96.0
   oxlint-tsgolint: ^7.0.2009
   react: ^19.3.1
