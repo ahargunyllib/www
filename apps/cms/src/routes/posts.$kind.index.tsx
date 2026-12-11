@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { PostKind, postKinds } from "@www/contracts";
+import { PostKind, postKinds, PostStatus } from "@www/contracts";
+import type { PostSummary } from "@www/contracts";
 import { Badge } from "@www/ui/components/badge";
 import { Button } from "@www/ui/components/button";
 import {
@@ -11,7 +12,17 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@www/ui/components/empty";
-import { FileText, Plus } from "lucide-react";
+import { Input } from "@www/ui/components/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@www/ui/components/select";
+import { FileText, Plus, Search } from "lucide-react";
+import { useState } from "react";
+import * as z from "zod";
 
 import { Notice } from "@/components/notice";
 import { List, PageHeader } from "@/components/page-header";
@@ -19,6 +30,10 @@ import { ListSkeleton } from "@/components/skeletons";
 import { errorMessage, orpc } from "@/lib/api";
 
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
+const dateTimeFormat = new Intl.DateTimeFormat("en", {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
 
 /** A post's YYYY-MM-DD date, read as a calendar day rather than UTC midnight. */
 const formatDate = (date: string) => {
@@ -26,10 +41,158 @@ const formatDate = (date: string) => {
   return dateFormat.format(new Date(year, month - 1, day));
 };
 
+const STATUS_LABELS: Record<PostStatus, string> = {
+  draft: "Draft",
+  scheduled: "Scheduled",
+  published: "Published",
+};
+
+const ALL = "all";
+
+// Filters live in the URL, so a filtered list survives going into a post and back.
+const Filters = z.object({
+  q: z.string().optional().catch(undefined),
+  status: PostStatus.optional().catch(undefined),
+  tag: z.string().optional().catch(undefined),
+});
+type Filters = z.infer<typeof Filters>;
+
+const matches = (post: PostSummary, filters: Filters) => {
+  const query = filters.q?.trim().toLowerCase() ?? "";
+  return (
+    (query === "" ||
+      post.title.toLowerCase().includes(query) ||
+      post.slug.includes(query)) &&
+    (filters.status === undefined || post.status === filters.status) &&
+    (filters.tag === undefined || post.tags.includes(filters.tag))
+  );
+};
+
+const StatusBadge = ({ post }: { post: PostSummary }) => {
+  if (post.status === "draft") {
+    return (
+      <Badge variant="outline" className="text-muted-foreground">
+        Draft
+      </Badge>
+    );
+  }
+  if (post.status === "scheduled") {
+    return (
+      <Badge variant="secondary">
+        {post.publishAt === undefined
+          ? "Scheduled"
+          : `Goes live ${dateTimeFormat.format(new Date(post.publishAt))}`}
+      </Badge>
+    );
+  }
+  return null;
+};
+
+const FilterBar = ({
+  filters,
+  tags,
+  onChange,
+}: {
+  filters: Filters;
+  tags: string[];
+  onChange: (filters: Filters) => void;
+}) => {
+  // Typing updates the list at once; the URL follows.
+  const [query, setQuery] = useState(filters.q ?? "");
+  const statusItems = [
+    { value: ALL, label: "Any status" },
+    ...PostStatus.options.map((status) => ({
+      value: status,
+      label: STATUS_LABELS[status],
+    })),
+  ];
+  const tagItems = [
+    { value: ALL, label: "Any tag" },
+    ...tags.map((tag) => ({ value: tag, label: tag })),
+  ];
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      <div className="relative min-w-48 flex-1">
+        <Search
+          aria-hidden
+          className="text-faint pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
+        />
+        <Input
+          aria-label="Search posts"
+          placeholder="Search titles and slugs"
+          className="pl-8"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            onChange({ ...filters, q: event.target.value || undefined });
+          }}
+        />
+      </div>
+      <Select
+        items={statusItems}
+        value={filters.status ?? ALL}
+        onValueChange={(value) => {
+          const status = PostStatus.safeParse(value);
+          onChange({
+            ...filters,
+            status: status.success ? status.data : undefined,
+          });
+        }}
+      >
+        <SelectTrigger aria-label="Status" className="w-36">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {statusItems.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {tags.length > 0 && (
+        <Select
+          items={tagItems}
+          value={filters.tag ?? ALL}
+          onValueChange={(value) => {
+            onChange({
+              ...filters,
+              tag:
+                typeof value === "string" && value !== ALL ? value : undefined,
+            });
+          }}
+        >
+          <SelectTrigger aria-label="Tag" className="w-36">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {tagItems.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    </div>
+  );
+};
+
 const PostsPage = () => {
   const { kind } = Route.useParams();
+  const filters = Route.useSearch();
+  const navigate = Route.useNavigate();
   const { label, path } = postKinds[kind];
   const posts = useQuery(orpc.posts.list.queryOptions({ input: { kind } }));
+  const tags = [...new Set(posts.data?.flatMap((post) => post.tags))].toSorted(
+    (a, b) => a.localeCompare(b)
+  );
+  const shown = posts.data?.filter((post) => matches(post, filters));
+  const filtering =
+    filters.q !== undefined ||
+    filters.status !== undefined ||
+    filters.tag !== undefined;
 
   const newLink = (
     <Button
@@ -45,12 +208,21 @@ const PostsPage = () => {
     <div className="max-w-(--content-width)">
       <PageHeader
         title={label}
-        description="Newest first. Drafts stay off the site."
+        description="Newest first. Drafts and scheduled posts stay off the site until they’re published."
         actions={posts.data?.length === 0 ? undefined : newLink}
       />
       <div className="flex flex-col gap-4">
         {posts.error && (
           <Notice tone="error">{errorMessage(posts.error)}</Notice>
+        )}
+        {posts.data !== undefined && posts.data.length > 0 && (
+          <FilterBar
+            filters={filters}
+            tags={tags}
+            onChange={(next) => {
+              void navigate({ search: next, replace: true });
+            }}
+          />
         )}
         {posts.isPending && <ListSkeleton />}
         {posts.data?.length === 0 && (
@@ -68,9 +240,12 @@ const PostsPage = () => {
             <EmptyContent>{newLink}</EmptyContent>
           </Empty>
         )}
-        {posts.data && posts.data.length > 0 && (
+        {filtering && shown?.length === 0 && (
+          <Notice>No posts match. Try other words or another filter.</Notice>
+        )}
+        {shown && shown.length > 0 && (
           <List>
-            {posts.data.map((post) => (
+            {shown.map((post) => (
               <li key={post.id}>
                 <Link
                   to="/posts/$kind/$id"
@@ -86,13 +261,10 @@ const PostsPage = () => {
                         {formatDate(post.date)}
                       </time>
                       {" · "}/{path}/{post.slug}
+                      {post.tags.length > 0 && ` · ${post.tags.join(", ")}`}
                     </span>
                   </span>
-                  {post.status === "draft" && (
-                    <Badge variant="outline" className="text-muted-foreground">
-                      Draft
-                    </Badge>
-                  )}
+                  <StatusBadge post={post} />
                 </Link>
               </li>
             ))}
@@ -105,5 +277,6 @@ const PostsPage = () => {
 
 export const Route = createFileRoute("/posts/$kind/")({
   params: { parse: (params) => ({ kind: PostKind.parse(params.kind) }) },
+  validateSearch: Filters,
   component: PostsPage,
 });

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 
 import { collections, Experience, Services } from "./content.ts";
-import { describeFields, emptyValue } from "./fields.ts";
+import { describeFields, emptyValue, fieldTitle } from "./fields.ts";
 
 describe("describeFields", () => {
   test("reads titles, widgets, and options from the schema", () => {
@@ -66,5 +66,27 @@ describe("emptyValue", () => {
       technologies: [],
       highlights: [],
     });
+  });
+});
+
+describe("fieldTitle", () => {
+  test("names the field a validation path points at", () => {
+    expect(fieldTitle(Experience, ["role"])).toBe("Role");
+    expect(fieldTitle(Experience, ["endDate"])).toBe(
+      describeFields(Experience).find((field) => field.name === "endDate")
+        ?.title
+    );
+  });
+
+  test("keeps the list's title for an item in it", () => {
+    expect(fieldTitle(Experience, ["technologies", 2])).toBe(
+      describeFields(Experience).find((field) => field.name === "technologies")
+        ?.title
+    );
+  });
+
+  test("returns nothing for a path outside the schema", () => {
+    expect(fieldTitle(Experience, [])).toBeUndefined();
+    expect(fieldTitle(Experience, ["missing"])).toBeUndefined();
   });
 });

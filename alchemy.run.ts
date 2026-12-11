@@ -45,6 +45,8 @@ export const Api = Cloudflare.Worker("Api", {
   observability: {
     enabled: true,
   },
+  // Publishes scheduled posts whose time has come. See `scheduled` in apps/api/src/index.ts.
+  crons: ["*/5 * * * *"],
   env: {
     DB: Database,
     MEDIA: Media,

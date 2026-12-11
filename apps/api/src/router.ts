@@ -26,6 +26,8 @@ const admin = base.use(({ context, next }) => {
   return next({ context: { session: context.session } });
 });
 
+const CMS = { source: "cms" } as const;
+
 export const router = base.router({
   site: {
     content: base.site.content.handler(
@@ -37,9 +39,13 @@ export const router = base.router({
       async ({ context, input }) =>
         await content.getSingleton(context.db, input.key)
     ),
-    save: admin.singletons.save.handler(async ({ context, input }) => {
-      await content.saveSingleton(context.db, input.key, input.data);
-    }),
+    save: admin.singletons.save.handler(
+      async ({ context, input }) =>
+        await content.saveSingleton(context.db, input.key, input.data, {
+          ...CMS,
+          expectedUpdatedAt: input.expectedUpdatedAt,
+        })
+    ),
   },
   collections: {
     list: admin.collections.list.handler(
@@ -56,11 +62,21 @@ export const router = base.router({
           context.db,
           input.collection,
           input.id,
-          input.data
+          input.data,
+          { ...CMS, expectedUpdatedAt: input.expectedUpdatedAt }
         )
     ),
+    duplicate: admin.collections.duplicate.handler(
+      async ({ context, input }) =>
+        await content.duplicateEntry(context.db, input.collection, input.id)
+    ),
     remove: admin.collections.remove.handler(async ({ context, input }) => {
-      await content.removeEntry(context.db, input.collection, input.id);
+      await content.removeEntry(
+        context.db,
+        input.collection,
+        input.id,
+        CMS.source
+      );
     }),
     reorder: admin.collections.reorder.handler(async ({ context, input }) => {
       await content.reorderEntries(context.db, input.collection, input.ids);
@@ -79,11 +95,31 @@ export const router = base.router({
     ),
     update: admin.posts.update.handler(
       async ({ context, input }) =>
-        await content.updatePost(context.db, input.id, input.post)
+        await content.updatePost(context.db, input.id, input.post, {
+          ...CMS,
+          expectedUpdatedAt: input.expectedUpdatedAt,
+        })
+    ),
+    duplicate: admin.posts.duplicate.handler(
+      async ({ context, input }) =>
+        await content.duplicatePost(context.db, input.id)
     ),
     remove: admin.posts.remove.handler(async ({ context, input }) => {
-      await content.removePost(context.db, input.id);
+      await content.removePost(context.db, input.id, CMS.source);
     }),
+  },
+  revisions: {
+    list: admin.revisions.list.handler(
+      async ({ context, input }) =>
+        await content.listRevisions(context.db, input.ref)
+    ),
+    deleted: admin.revisions.deleted.handler(
+      async ({ context }) => await content.listDeleted(context.db)
+    ),
+    restore: admin.revisions.restore.handler(
+      async ({ context, input }) =>
+        await content.restoreRevision(context.db, input.id, CMS.source)
+    ),
   },
   media: {
     list: admin.media.list.handler(
@@ -97,21 +133,32 @@ export const router = base.router({
           context.bucket,
           context.apiUrl,
           // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- see the comment above
-          input.file as unknown as File
+          input.file as unknown as File,
+          { width: input.width, height: input.height }
         )
     ),
+    usage: admin.media.usage.handler(
+      async ({ context, input }) => await media.mediaUsage(context.db, input.id)
+    ),
     remove: admin.media.remove.handler(async ({ context, input }) => {
-      await media.removeMedia(context.db, context.bucket, input.id);
+      await media.removeMedia(
+        context.db,
+        context.bucket,
+        input.id,
+        input.force
+      );
     }),
   },
   publish: {
-    status: admin.publish.status.handler(async ({ context }) => ({
-      configured: publish.isPublishConfigured(context.publish),
-      contentChangedAt: await content.contentChangedAt(context.db),
-      runs: await publish.recentRuns(context.publish),
-    })),
+    status: admin.publish.status.handler(
+      async ({ context }) =>
+        await publish.publishStatus(context.db, context.publish)
+    ),
+    check: admin.publish.check.handler(
+      async ({ context }) => await content.checkContent(context.db)
+    ),
     trigger: admin.publish.trigger.handler(async ({ context }) => {
-      await publish.triggerDeploy(context.publish);
+      await publish.publishSite(context.db, context.publish);
     }),
   },
 });

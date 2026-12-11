@@ -165,7 +165,8 @@ export type ServicePolicy = z.infer<typeof ServicePolicy>;
 
 // Posts: Markdown documents with a kind-specific set of extra fields.
 
-export const PostStatus = z.enum(["draft", "published"]);
+/** Drafts stay off the site. Scheduled posts become published at `publishAt`, and the site rebuilds. */
+export const PostStatus = z.enum(["draft", "scheduled", "published"]);
 export type PostStatus = z.infer<typeof PostStatus>;
 
 const postFields = {
@@ -173,7 +174,20 @@ const postFields = {
   title: text("Title"),
   date: day("Date"),
   tags: list("Tags"),
-  status: PostStatus.meta({ title: "Status" }),
+  status: PostStatus.meta({
+    title: "Status",
+    description:
+      "Drafts stay off the site. Scheduled posts go live on their own at their time.",
+  }),
+  publishAt: z.iso
+    .datetime({ offset: true, message: "Publish at must be a date and time" })
+    .optional()
+    .meta({
+      title: "Publish at",
+      description:
+        "For a scheduled post: when it goes live. The site rebuilds within a few minutes of it.",
+      widget: "datetime",
+    }),
   body: z.string().meta({ title: "Body", widget: "markdown" }),
 };
 
@@ -195,11 +209,25 @@ export const WriteupMeta = z.object({
   difficulty: difficulty.optional().meta({ title: "Difficulty" }),
 });
 
-export const PostInput = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("blog"), ...postFields, meta: BlogMeta }),
-  z.object({ kind: z.literal("solution"), ...postFields, meta: SolutionMeta }),
-  z.object({ kind: z.literal("writeup"), ...postFields, meta: WriteupMeta }),
-]);
+export const PostInput = z
+  .discriminatedUnion("kind", [
+    z.object({ kind: z.literal("blog"), ...postFields, meta: BlogMeta }),
+    z.object({
+      kind: z.literal("solution"),
+      ...postFields,
+      meta: SolutionMeta,
+    }),
+    z.object({ kind: z.literal("writeup"), ...postFields, meta: WriteupMeta }),
+  ])
+  .superRefine((post, context) => {
+    if (post.status === "scheduled" && post.publishAt === undefined) {
+      context.addIssue({
+        code: "custom",
+        path: ["publishAt"],
+        message: "Pick when a scheduled post goes live",
+      });
+    }
+  });
 export type PostInput = z.infer<typeof PostInput>;
 
 export const PostKind = z.enum(["blog", "solution", "writeup"]);

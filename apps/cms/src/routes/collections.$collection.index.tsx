@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CollectionKey, collections } from "@www/contracts";
 import type { Entry } from "@www/contracts";
 import { Button } from "@www/ui/components/button";
@@ -21,11 +21,13 @@ import { cn } from "@www/ui/lib/utils";
 import {
   ArrowDown,
   ArrowUp,
+  Copy,
   ListOrdered,
   MoreHorizontal,
   Plus,
 } from "lucide-react";
 import { useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { Notice } from "@/components/notice";
 import { PageHeader } from "@/components/page-header";
@@ -61,6 +63,23 @@ const EntryRow = ({
   onDrop: () => void;
 }) => {
   const { titleField, subtitleField } = collections[collection];
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const duplicate = useMutation(
+    orpc.collections.duplicate.mutationOptions({
+      onSuccess: (copy) => {
+        void queryClient.invalidateQueries({ queryKey: orpc.key() });
+        toast.success("Duplicated. You’re editing the copy.");
+        void navigate({
+          to: "/collections/$collection/$id",
+          params: { collection, id: copy.id },
+        });
+      },
+      onError: (error) => {
+        toast.error(errorMessage(error));
+      },
+    })
+  );
   const { row, handle, isDragging } = useSortable({
     type: `entry:${collection}`,
     index,
@@ -133,6 +152,14 @@ const EntryRow = ({
             }}
           >
             <ArrowDown /> Move down
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={duplicate.isPending}
+            onClick={() => {
+              duplicate.mutate({ collection, id: entry.id });
+            }}
+          >
+            <Copy /> Duplicate
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
