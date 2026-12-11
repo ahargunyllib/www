@@ -1,34 +1,41 @@
 ---
 import Experience from "@/components/experience.astro";
-import Footer from "@/components/footer.astro";
 import Hero from "@/components/hero.astro";
 import Layout from "@/components/layout.astro";
 import Projects from "@/components/projects.astro";
 import RecentActivity from "@/components/recent-activity.astro";
 import Section from "@/components/section.astro";
 import { getContent } from "@/lib/content";
+import { hasPosts, SITE_URL } from "@/lib/site";
 
-const { experiences, profile, projects } = await getContent();
+// A section shows only once it has something in it.
+const content = await getContent();
+const { experiences, profile, projects } = content;
+const hasActivity = hasPosts(content, "solution") || hasPosts(content, "writeup");
 ---
 
 <Layout
   title={`${profile.name} - ${profile.role}`}
   description={profile.metaDescription}
-  canonical="https://ahargunyllib.dev/"
+  canonical={`${SITE_URL}/`}
 >
   <Hero profile={profile}/>
 
-  <Section id="experience" title="Experience">
-    <Experience items={experiences}/>
-  </Section>
+  {experiences.length > 0 && (
+    <Section id="experience" title="Experience">
+      <Experience items={experiences}/>
+    </Section>
+  )}
 
-  <Section id="projects" title="Projects">
-    <Projects items={projects}/>
-  </Section>
+  {projects.length > 0 && (
+    <Section id="projects" title="Projects">
+      <Projects items={projects}/>
+    </Section>
+  )}
 
-  <Section id="activity" title="Recent Activity">
-    <RecentActivity/>
-  </Section>
-
-  <Footer/>
+  {hasActivity && (
+    <Section id="activity" title="Recent Activity">
+      <RecentActivity/>
+    </Section>
+  )}
 </Layout>

@@ -8,6 +8,9 @@ interface Props {
 
 const { items } = Astro.props;
 
+// The current role and the two before it cover the strongest work; the rest are one click away.
+const INITIAL_COUNT = 3;
+
 const formatMonth = (dateStr: string) => {
   const [year, month] = dateStr.split("-");
   if (!(year && month)) {
@@ -15,122 +18,69 @@ const formatMonth = (dateStr: string) => {
   }
 
   const date = new Date(Math.trunc(Number(year)), Math.trunc(Number(month)) - 1);
-  return date.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  return date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
 };
 
-const formatDateRange = (start: string, end: string | null): string => {
-  const startFormatted = formatMonth(start);
-  const endFormatted = end === null ? "Present" : formatMonth(end);
+const formatDateRange = (start: string, end: string | null): string =>
+  `${formatMonth(start)} – ${end === null ? "Present" : formatMonth(end)}`;
 
-  return `${startFormatted} - ${endFormatted}`;
-};
-
-const formatType = (type: ExperienceType): string => {
-  const typeMap: Record<ExperienceType, string> = {
-    "full-time": "Full-time",
-    internship: "Internship",
-    contract: "Contract",
-    volunteer: "Volunteer",
-  };
-  return typeMap[type];
+const typeLabels: Record<ExperienceType, string> = {
+  "full-time": "Full-time",
+  internship: "Internship",
+  contract: "Contract",
+  volunteer: "Volunteer",
 };
 ---
 
-{items.length === 0 ? (
-    <div class="empty-state">
-      <p class="text-secondary">No experience yet. Check back soon.</p>
-    </div>
-  ) : (
-    <ShowMoreList totalCount={items.length} itemSelector=".experience-item">
-      <div class="experience-list">
-        {items.map((item, index) => (
-          <article
-            class="experience-item"
-            data-visible={index < 2 ? "true" : "false"}
-          >
-            <div class="experience-header">
-              <div class="experience-header-content">
-                <h3 class="experience-title">
-                  {item.role} · {item.organization}
-                </h3>
-                <span class="experience-type text-small">
-                  {formatType(item.type)}
-                </span>
-              </div>
-              <button
-                class="experience-toggle text-small"
-                data-toggle={`exp-${index}`}
-                aria-expanded="false"
-              >
-                Show Details
-              </button>
-            </div>
-            <p class="experience-date text-tertiary text-small">
+{items.length > 0 && (
+  <ShowMoreList
+    totalCount={items.length}
+    initialCount={INITIAL_COUNT}
+    itemSelector=".experience-item"
+  >
+    <div class="experience-list">
+      {items.map((item, index) => (
+        <article
+          class="experience-item"
+          data-visible={index < INITIAL_COUNT ? "true" : "false"}
+        >
+          <header class="experience-header">
+            <h3 class="experience-title">
+              {item.role} · {item.organization}
+            </h3>
+            <p class="experience-meta text-tertiary text-small">
               {formatDateRange(item.startDate, item.endDate)}
+              <span aria-hidden="true">·</span>
+              {typeLabels[item.type]}
             </p>
-            <div
-              class="experience-details"
-              data-details={`exp-${index}`}
-              data-expanded="false"
-            >
-              <p class="experience-description text-secondary">
-                {item.description}
-              </p>
-              {item.technologies && item.technologies.length > 0 && (
-                <div class="experience-technologies">
-                  {item.technologies.map((tech) => (
-                    <span class="tech-tag text-small">{tech}</span>
-                  ))}
-                </div>
-              )}
-              {item.highlights && item.highlights.length > 0 && (
-                <ul class="experience-highlights text-secondary">
-                  {item.highlights.map((highlight) => (
-                    <li>{highlight}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </article>
-        ))}
-      </div>
-    </ShowMoreList>
-  )}
-
-<script>
-  const toggleButtons = document.querySelectorAll<HTMLElement>("[data-toggle]");
-
-  for (const button of toggleButtons) {
-    button.addEventListener("click", () => {
-      const targetId = button.dataset.toggle;
-      const detailsSection = document.querySelector<HTMLElement>(
-        `[data-details="${targetId}"]`
-      );
-
-      if (detailsSection) {
-        const isExpanded =
-          detailsSection.dataset.expanded === "true";
-
-        if (isExpanded) {
-          detailsSection.dataset.expanded = "false";
-          button.setAttribute("aria-expanded", "false");
-          button.textContent = "Show Details";
-        } else {
-          detailsSection.dataset.expanded = "true";
-          button.setAttribute("aria-expanded", "true");
-          button.textContent = "Hide Details";
-        }
-      }
-    });
-  }
-</script>
+          </header>
+          <p class="experience-description text-secondary">
+            {item.description}
+          </p>
+          {item.highlights.length > 0 && (
+            <ul class="experience-highlights text-secondary">
+              {item.highlights.map((highlight) => (
+                <li>{highlight}</li>
+              ))}
+            </ul>
+          )}
+          {item.technologies.length > 0 && (
+            <details class="experience-stack">
+              <summary class="text-small">Tech stack</summary>
+              <ul class="experience-technologies">
+                {item.technologies.map((tech) => (
+                  <li class="tech-tag text-small">{tech}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </article>
+      ))}
+    </div>
+  </ShowMoreList>
+)}
 
 <style>
-  .empty-state {
-    padding: var(--space-3) 0;
-    text-align: center;
-  }
-
   .experience-list {
     display: flex;
     flex-direction: column;
@@ -143,62 +93,18 @@ const formatType = (type: ExperienceType): string => {
   }
 
   .experience-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-2);
-    margin-bottom: var(--space-1);
-  }
-
-  .experience-header-content {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-    flex: 1;
-  }
-
-  .experience-title {
-    margin: 0;
-  }
-
-  .experience-type {
-    color: var(--color-text-tertiary);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
-  .experience-toggle {
-    background: none;
-    border: none;
-    color: var(--color-text-tertiary);
-    cursor: pointer;
-    padding: 0;
-    text-decoration: underline;
-    transition: color 0.15s ease;
-    white-space: nowrap;
-  }
-
-  .experience-toggle:hover {
-    color: var(--color-text-primary);
-  }
-
-  .experience-date {
     margin-bottom: var(--space-2);
   }
 
-  .experience-details {
-    overflow: hidden;
-    transition:
-      max-height 0.3s ease,
-      opacity 0.3s ease;
-    max-height: 0;
-    opacity: 0;
+  .experience-title {
+    margin-bottom: var(--space-1);
   }
 
-  .experience-details[data-expanded="true"] {
-    max-height: 2000px;
-    opacity: 1;
+  .experience-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-1);
+    margin: 0;
   }
 
   .experience-description {
@@ -206,24 +112,9 @@ const formatType = (type: ExperienceType): string => {
     line-height: var(--leading-relaxed);
   }
 
-  .experience-technologies {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-    margin-bottom: var(--space-2);
-  }
-
-  .tech-tag {
-    padding: 2px 8px;
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
-    color: var(--color-text-secondary);
-    font-family: var(--font-mono);
-  }
-
   .experience-highlights {
-    margin: 0;
-    padding-left: var(--space-4);
+    margin: 0 0 var(--space-2);
+    padding-left: var(--space-3);
     line-height: var(--leading-relaxed);
   }
 
@@ -233,6 +124,41 @@ const formatType = (type: ExperienceType): string => {
 
   .experience-highlights li:last-child {
     margin-bottom: 0;
+  }
+
+  .experience-stack summary {
+    display: inline-block;
+    padding-block: var(--space-1);
+    color: var(--color-text-tertiary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    list-style: none;
+    transition: color var(--duration-fast) ease;
+  }
+
+  .experience-stack summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .experience-stack summary:hover {
+    color: var(--color-text-primary);
+  }
+
+  .experience-technologies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    padding-top: var(--space-1);
+    list-style: none;
+  }
+
+  .tech-tag {
+    padding: 2px 8px;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-text-secondary);
+    font-family: var(--font-mono);
   }
 
   .experience-item[data-visible="false"] {

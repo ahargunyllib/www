@@ -1,7 +1,8 @@
 ---
-import Footer from "@/components/footer.astro";
 import Layout from "@/components/layout.astro";
 import Section from "@/components/section.astro";
+import { getContent } from "@/lib/content";
+import { formatDate, readingTime, SITE_URL } from "@/lib/site";
 import { getCollection, render } from "astro:content";
 
 export const getStaticPaths = async () => {
@@ -14,12 +15,15 @@ export const getStaticPaths = async () => {
 
 const { entry } = Astro.props;
 const { Content } = await render(entry);
+const { profile } = await getContent();
 ---
 
 <Layout
-  title={`${entry.data.title} - Nugraha Billy Viandy`}
-  description={`${entry.data.competition} - ${entry.data.category} writeup`}
-  canonical={`https://ahargunyllib.dev/writeups/${entry.id}`}
+  title={`${entry.data.title} - ${profile.name}`}
+  description={`${entry.data.competition} writeup: ${entry.data.category.join(", ")}.`}
+  canonical={`${SITE_URL}/writeups/${entry.id}`}
+  ogImage={`/og/writeups/${entry.id}.png`}
+  ogType="article"
 >
   <Section>
     <nav class="back-nav">
@@ -41,13 +45,11 @@ const { Content } = await render(entry);
               </>
             )}
             {" · "}
-            <time class="mono">
-              {new Date(entry.data.date).toLocaleDateString("en-US", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                })}
+            <time datetime={entry.data.date}>
+              {formatDate(entry.data.date)}
             </time>
+            {" · "}
+            <span>{readingTime(entry.body)}</span>
           </div>
           <div class="post-tags mono text-tertiary">
             {entry.data.tags.join(" · ")}
@@ -61,7 +63,6 @@ const { Content } = await render(entry);
     </article>
   </Section>
 
-  <Footer/>
 </Layout>
 
 <style>
@@ -95,8 +96,9 @@ const { Content } = await render(entry);
 
   .writeup-meta {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1);
+    gap: 0 var(--space-1);
   }
 
   .post-tags {

@@ -17,7 +17,7 @@ The site employs an **editorial/magazine aesthetic** characterized by sophistica
 
 The tokens below are in `packages/ui/src/tokens.css` (`@www/ui/tokens.css`), shared by the site and the CMS. The site imports them, and the Markdown styles in `prose.css`, at the top of `src/styles/global.css`. The CMS uses shadcn/ui components built on Base UI, and `@www/ui/tailwind.css` points shadcn's theme variables at these tokens, so change a value once and both follow.
 
-The CMS is an app, not an editorial page, so it adapts a few rules below: it uses filled primary buttons, 8px radii, and visible input borders, because forms need clear controls. Type, color, spacing, and the serif-for-titles rule stay the same. Its extra tokens (`--color-border-strong`, `--color-fill`, `--color-danger`, `--color-success`, `--radius-*`) and its dark set live in the same file; the dark set applies only under `<html data-theme="auto">`, which the site doesn't set.
+The CMS is an app, not an editorial page, so it adapts a few rules below: it uses filled primary buttons, 8px radii, and visible input borders, because forms need clear controls. Type, color, spacing, and the serif-for-titles rule stay the same. Its extra tokens (`--color-border-strong`, `--color-fill`, `--color-danger`, `--color-success`, `--radius-*`) live in the same file, next to the dark set both apps use.
 
 ## Typography
 
@@ -26,10 +26,12 @@ The typographic system uses a two-font hierarchy that balances personality with 
 ### Font Stack
 
 ```css
---font-serif: "Cormorant", Georgia, "Times New Roman", serif;
---font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
---font-mono: "Fira Code", "SF Mono", Monaco, "Cascadia Code", "Courier New", monospace;
+--font-serif: "Cormorant Variable", "Cormorant", Georgia, "Times New Roman", serif;
+--font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+--font-mono: "Fira Code Variable", "Fira Code", "SF Mono", Monaco, "Cascadia Code", "Courier New", monospace;
 ```
+
+The site hosts the variable fonts itself from `@fontsource-variable` packages, imported in `src/styles/fonts.ts`, so no page waits on Google Fonts. The CMS still loads the plain families from Google Fonts, which is why each stack names both.
 
 **Usage:**
 - **Cormorant (Serif)**: Headlines, section titles, hero elements. Provides elegance and editorial character.
@@ -86,8 +88,8 @@ The color palette is intentionally minimal and monochromatic, relying on subtle 
 - **Tertiary text** (#9e9e9e): Timestamps, labels, metadata
 - **Border** (#e8e8e8): Subtle dividers, outline buttons, underlines
 
-**Dark Mode Considerations:**
-Currently not implemented, but future dark mode should invert the scale while maintaining the same subtle contrast ratios.
+**Dark mode:**
+`<html data-theme="auto">` in `layout.astro` turns on the dark set in `tokens.css` when the visitor's system is dark. It inverts the scale and keeps the same subtle contrast steps. There's no toggle. Use the tokens rather than raw colors, and both themes follow. The one exception is the link preview images (`src/pages/og/`), which are drawn in light colors by hand.
 
 ## Spacing System
 
@@ -172,41 +174,6 @@ Buttons styled as minimal text links with underlines:
 ```
 
 **No heavy buttons**: Avoid filled backgrounds, rounded corners, or shadows. Keep actions text-based.
-
-### Cookie Consent Notice
-
-The cookie consent follows the editorial aesthetic:
-
-**Design Pattern: "Editorial Notice"**
-- Appears as a subtle bottom bar, not a heavy modal
-- Uses serif title (Cormoant, 20px) for "Analytics"
-- Body text in small sans-serif (14px, secondary color)
-- Buttons styled as underlined text links
-- Smooth slide-up animation with cubic-bezier easing
-- Matches the content-width container
-
-```astro
-<!-- apps/www/src/components/cookie-consent.astro -->
-<div class="cookie-notice">
-  <div class="notice-container">
-    <div class="notice-content">
-      <h3 class="notice-title">Analytics</h3>
-      <p class="notice-text">...</p>
-    </div>
-    <div class="notice-actions">
-      <button class="notice-btn notice-btn-accept">Accept</button>
-      <button class="notice-btn notice-btn-decline">Decline</button>
-    </div>
-  </div>
-</div>
-```
-
-**Key Details:**
-- Title uses `--font-serif` and `--text-h2`
-- Text uses `--text-small` with `--color-text-secondary`
-- Actions aligned to top with subtle 2px padding for optical alignment
-- Accept button slightly bolder (font-weight: 500) for emphasis
-- Slide-up animation: `cubic-bezier(0.16, 1, 0.3, 1)` over 0.4s
 
 ## Interactions & Animation
 
@@ -321,18 +288,18 @@ All text meets WCAG AA standards:
 - `packages/ui/src/tokens.css` - Design tokens, shared with the CMS
 - `packages/ui/src/prose.css` - Markdown styles for posts, shared with the CMS preview
 - `apps/web/src/styles/global.css` - Reset, base styles, typography
-- `apps/www/src/components/layout.astro` - Page layout structure
-- `apps/www/src/components/cookie-consent.astro` - Editorial consent notice
+- `apps/web/src/styles/fonts.ts` - Self-hosted font imports
+- `apps/web/src/components/layout.astro` - Page layout: header, main, and footer
 
 **Component Examples:**
-- `apps/www/src/components/hero.astro` - Typography hierarchy
-- `apps/www/src/components/footer.astro` - Navigation patterns
-- `apps/www/src/components/section.astro` - Spacing rhythm
+- `apps/web/src/components/hero.astro` - Typography hierarchy
+- `apps/web/src/components/footer.astro` - Navigation patterns
+- `apps/web/src/components/section.astro` - Spacing rhythm
 
 **Documentation:**
-- `apps/www/docs/CONTENT_GUIDE.md` - Content writing guidelines
-- `apps/www/docs/DESIGN_SYSTEM.md` - This document
-- `apps/www/docs/ANALYTICS.md` - Analytics implementation and tracking
+- `apps/web/docs/CONTENT_GUIDE.md` - Content writing guidelines
+- `apps/web/docs/DESIGN_SYSTEM.md` - This document
+- `apps/web/docs/ANALYTICS.md` - Analytics implementation and tracking
 
 ---
 

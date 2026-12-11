@@ -1,4 +1,4 @@
-/* Fonts loaded via Google Fonts in Layout.astro. Tokens and prose styles come from @www/ui. */
+/* Fonts are imported in layout.astro. Tokens and prose styles come from @www/ui. */
 @import "@www/ui/tokens.css";
 @import "@www/ui/prose.css";
 
@@ -15,8 +15,13 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  scroll-behavior: smooth;
   scroll-padding-top: var(--space-12);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
@@ -49,8 +54,6 @@ h5,
 h6 {
   overflow-wrap: break-word;
 }
-
-/* Google Fonts with variable font support */
 
 /* Base Styles */
 html {
