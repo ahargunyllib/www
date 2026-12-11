@@ -1,3 +1,4 @@
+import { emptyValue } from "@www/contracts";
 import type { Field as FieldInfo } from "@www/contracts";
 import { Button } from "@www/ui/components/button";
 import {
@@ -16,6 +17,7 @@ import {
   SelectValue,
 } from "@www/ui/components/select";
 import { Skeleton } from "@www/ui/components/skeleton";
+import { Switch } from "@www/ui/components/switch";
 import { Textarea } from "@www/ui/components/textarea";
 import { Plus, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -267,6 +269,18 @@ export const FieldInput = ({
           />
         );
       }
+      case "switch": {
+        return (
+          <Switch
+            {...common}
+            checked={value === true}
+            onCheckedChange={(checked) => {
+              // Off is the field's empty value, so records that never set it look the same.
+              onChange(checked ? true : emptyValue(field));
+            }}
+          />
+        );
+      }
       case "datetime": {
         return (
           <Input
@@ -311,7 +325,7 @@ export const FieldInput = ({
     <Field data-invalid={invalid ? true : undefined}>
       <FieldLabel htmlFor={id} className="justify-between">
         {field.title}
-        {field.optional && (
+        {field.optional && field.widget !== "switch" && (
           <span className="text-faint text-xs font-normal">Optional</span>
         )}
       </FieldLabel>

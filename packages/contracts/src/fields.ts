@@ -13,7 +13,8 @@ export type FieldWidget =
   | "datetime"
   | "number"
   | "select"
-  | "list";
+  | "list"
+  | "switch";
 
 export interface Field {
   name: string;
@@ -54,6 +55,9 @@ const inferWidget = (def: Def): FieldWidget => {
   switch (def.type) {
     case "number": {
       return "number";
+    }
+    case "boolean": {
+      return "switch";
     }
     case "enum": {
       return "select";
@@ -167,6 +171,9 @@ export const fieldTitle = (
 export const emptyValue = (field: Field): unknown => {
   if (field.widget === "list") {
     return [];
+  }
+  if (field.widget === "switch") {
+    return field.optional ? undefined : false;
   }
   if (field.widget === "select") {
     return field.optional ? undefined : field.options?.[0];

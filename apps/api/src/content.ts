@@ -978,7 +978,11 @@ const loadSite = async (db: Database) => {
 /** Everything published, for one build of the site. Fails loudly when a record no longer fits its schema. */
 export const siteContent = async (db: Database): Promise<SiteContent> => {
   const site = await loadSite(db);
-  return validate(SiteContentSchema, site.value);
+  const content = validate(SiteContentSchema, site.value);
+  return {
+    ...content,
+    socialLinks: content.socialLinks.filter((link) => link.hidden !== true),
+  };
 };
 
 const postSchema = (kind: PostKind) =>
