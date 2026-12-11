@@ -1,5 +1,6 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Alchemy from "alchemy";
+import * as Output from "alchemy/Output";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -116,7 +117,13 @@ export default Alchemy.Stack(
       env: {
         // workers.dev, not the custom domain: Bot Fight Mode on ahargunyllib.dev answers 403 to
         // GitHub's runners, and the build only reads public content, so it needs no cookie.
-        API_URL: api.url.as<string>(),
+        // Under `alchemy dev` there's no workers.dev URL, so it falls back to localhost.
+        API_URL: api.urls.pipe(
+          Output.map(
+            (urls: string[]) =>
+              urls.find((url) => url.endsWith(".workers.dev")) ?? urls[0]
+          )
+        ),
       },
       dev: {
         command: "pnpm dev",
