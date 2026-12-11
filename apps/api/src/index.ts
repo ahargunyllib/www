@@ -9,6 +9,7 @@ import { createAuth, mcpResource, parseAdminEmails } from "./auth.ts";
 import { createDb } from "./db/index.ts";
 import { createMcpServer } from "./mcp.ts";
 import { serveMedia } from "./media.ts";
+import { publishDue } from "./publish.ts";
 import { router } from "./router.ts";
 
 // Routes:
@@ -17,6 +18,8 @@ import { router } from "./router.ts";
 //   /rpc/*          the oRPC contract in @www/contracts
 //   /mcp            the content as MCP tools, for agents
 //   /media/*        uploaded files, public
+//
+// A Cron Trigger (see `crons` in alchemy.run.ts) publishes scheduled posts when their time comes.
 
 const db = createDb(env.DB);
 
@@ -95,4 +98,20 @@ app.all("/rpc/*", async (c) => {
 
 app.get("/", (c) => c.text("OK"));
 
-export default app;
+const publishScheduled = async () => {
+  try {
+    const published = await publishDue(db, publishSettings);
+    if (published > 0) {
+      console.log(`Published ${published} scheduled post(s)`);
+    }
+  } catch (error) {
+    console.error("Publishing scheduled posts failed", error);
+  }
+};
+
+export default {
+  fetch: app.fetch,
+  scheduled: (_controller, _env, context) => {
+    context.waitUntil(publishScheduled());
+  },
+} satisfies ExportedHandler;

@@ -61,10 +61,17 @@ export const post = sqliteTable(
       .$type<Record<string, unknown>>()
       .notNull(),
     body: text("body").notNull(),
-    status: text("status", { enum: ["draft", "published"] }).notNull(),
+    status: text("status", {
+      enum: ["draft", "scheduled", "published"],
+    }).notNull(),
+    /** When a scheduled post goes live. */
+    publishAt: integer("publish_at", { mode: "timestamp_ms" }),
     ...timestamps,
   },
-  (table) => [uniqueIndex("post_kind_slug_idx").on(table.kind, table.slug)]
+  (table) => [
+    uniqueIndex("post_kind_slug_idx").on(table.kind, table.slug),
+    index("post_status_publish_at_idx").on(table.status, table.publishAt),
+  ]
 );
 
 export const media = sqliteTable("media", {
@@ -73,8 +80,44 @@ export const media = sqliteTable("media", {
   filename: text("filename").notNull(),
   contentType: text("content_type").notNull(),
   size: integer("size").notNull(),
+  /** Pixel size, for images whose size the uploader knew. */
+  width: integer("width"),
+  height: integer("height"),
   createdAt: timestamps.createdAt,
 });
+
+/**
+ * A record as it was before an edit replaced it or a delete removed it, so changes can be undone
+ * and deleted records restored. `group` is the singleton key, collection, or post kind.
+ */
+export const revision = sqliteTable(
+  "revision",
+  {
+    id: text("id").primaryKey(),
+    recordType: text("record_type", {
+      enum: ["singleton", "entry", "post"],
+    }).notNull(),
+    recordGroup: text("record_group").notNull(),
+    recordId: text("record_id").notNull(),
+    action: text("action", { enum: ["update", "delete"] }).notNull(),
+    source: text("source", { enum: ["cms", "mcp", "schedule"] }).notNull(),
+    title: text("title").notNull(),
+    data: text("data", { mode: "json" })
+      .$type<Record<string, unknown>>()
+      .notNull(),
+    /** When the version in `data` was saved. */
+    savedAt: integer("saved_at", { mode: "timestamp_ms" }),
+    createdAt: timestamps.createdAt,
+  },
+  (table) => [
+    index("revision_record_idx").on(
+      table.recordType,
+      table.recordId,
+      table.createdAt
+    ),
+    index("revision_action_created_at_idx").on(table.action, table.createdAt),
+  ]
+);
 
 /** Small values the api keeps for itself, such as when content last changed. */
 export const setting = sqliteTable("setting", {

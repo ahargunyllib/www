@@ -2,7 +2,8 @@ import { createORPCClient, ORPCError } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { ContractRouterClient } from "@orpc/contract";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
-import type { Contract } from "@www/contracts";
+import { ConflictData, ProblemsData } from "@www/contracts";
+import type { Contract, ContentProblem } from "@www/contracts";
 import * as z from "zod";
 
 export const API_URL: string =
@@ -15,7 +16,7 @@ const link = new RPCLink({
     await fetch(request, { ...init, credentials: "include" }),
 });
 
-const client: ContractRouterClient<Contract> = createORPCClient(link);
+export const client: ContractRouterClient<Contract> = createORPCClient(link);
 
 export const orpc = createTanstackQueryUtils(client);
 
@@ -41,3 +42,21 @@ export const issuesFrom = (error: unknown): FieldIssues => {
 
 export const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : "Something went wrong";
+
+/** Set when a save failed because the record changed since the edit began. */
+export const conflictFrom = (error: unknown): ConflictData | null => {
+  if (!(error instanceof ORPCError) || error.code !== "CONFLICT") {
+    return null;
+  }
+  const data = ConflictData.safeParse(error.data);
+  return data.success ? data.data : null;
+};
+
+/** The records that would fail the site build, from a publish that was refused. */
+export const problemsFrom = (error: unknown): ContentProblem[] => {
+  if (!(error instanceof ORPCError)) {
+    return [];
+  }
+  const data = ProblemsData.safeParse(error.data);
+  return data.success ? data.data.problems : [];
+};

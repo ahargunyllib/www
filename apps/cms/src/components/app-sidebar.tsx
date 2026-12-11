@@ -147,6 +147,13 @@ export const AppSidebar = ({
           ))}
           <NavItem href="/media" label="Media" link={{ to: "/media" }} />
         </Group>
+        <Group label="History">
+          <NavItem
+            href="/deleted"
+            label="Recently deleted"
+            link={{ to: "/deleted" }}
+          />
+        </Group>
       </SidebarContent>
       <SidebarFooter className="gap-5 px-4 pb-6">
         <PublishPanel />

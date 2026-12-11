@@ -14,6 +14,7 @@ import {
   CommandShortcut,
 } from "@www/ui/components/command";
 import {
+  ArchiveRestore,
   FileText,
   Image as ImageIcon,
   LayoutList,
@@ -26,7 +27,7 @@ import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
-import { errorMessage, orpc } from "@/lib/api";
+import { errorMessage, orpc, problemsFrom } from "@/lib/api";
 import { authClient } from "@/lib/auth";
 import { entriesOf } from "@/lib/entries";
 
@@ -94,7 +95,13 @@ export const CommandMenu = ({
         }, 3000);
       },
       onError: (error) => {
-        toast.error(errorMessage(error));
+        const problems = problemsFrom(error);
+        toast.error(
+          problems.length > 0
+            ? `${errorMessage(error)}. See the problems under Publish in the sidebar.`
+            : errorMessage(error)
+        );
+        void queryClient.invalidateQueries({ queryKey: orpc.publish.key() });
       },
     })
   );
@@ -162,6 +169,14 @@ export const CommandMenu = ({
               }}
             >
               <ImageIcon /> Media
+            </CommandItem>
+            <CommandItem
+              value="recently deleted trash restore undo"
+              onSelect={() => {
+                go({ to: "/deleted" });
+              }}
+            >
+              <ArchiveRestore /> Recently deleted
             </CommandItem>
           </CommandGroup>
           <CommandSeparator />

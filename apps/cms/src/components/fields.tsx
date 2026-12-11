@@ -35,16 +35,28 @@ export type Values = Record<string, unknown>;
 
 export type SaveStatus = "clean" | "dirty" | "saved";
 
-/** Form state for one record, validated with the same schema the api uses. */
+/**
+ * Form state for one record, validated with the same schema the api uses.
+ *
+ * Edits are counted, so a save that finishes after another edit doesn't mark that edit saved:
+ * take `startSave()` when a save begins and pass it to `markSaved` when it succeeds.
+ */
 export const useRecordForm = (schema: z.ZodType<Values>, initial: Values) => {
   const [values, setValues] = useState<Values>(initial);
   const [errors, setErrors] = useState<FieldIssues>({});
   // "saved" lasts until the next edit, so the header can say the save went through.
   const [status, setStatus] = useState<SaveStatus>("clean");
+  const version = useRef(0);
+  const savedVersion = useRef(0);
+
+  const edit = (next: (current: Values) => Values) => {
+    version.current += 1;
+    setStatus("dirty");
+    setValues(next);
+  };
 
   const setField = (name: string, value: unknown) => {
-    setStatus("dirty");
-    setValues((current) => ({ ...current, [name]: value }));
+    edit((current) => ({ ...current, [name]: value }));
     setErrors((current) =>
       Object.fromEntries(
         Object.entries(current).filter(
@@ -52,6 +64,21 @@ export const useRecordForm = (schema: z.ZodType<Values>, initial: Values) => {
         )
       )
     );
+  };
+
+  /** Replaces every value as an edit, such as when loading an earlier version. */
+  const load = (next: Values) => {
+    edit(() => next);
+    setErrors({});
+  };
+
+  /** Starts over from values that are already saved, such as a newer version from the api. */
+  const reset = (next: Values) => {
+    version.current += 1;
+    savedVersion.current = version.current;
+    setValues(next);
+    setErrors({});
+    setStatus("clean");
   };
 
   /** The parsed record, or null after showing what to fix. */
@@ -71,20 +98,46 @@ export const useRecordForm = (schema: z.ZodType<Values>, initial: Values) => {
     return null;
   };
 
-  const markSaved = () => {
-    setStatus("saved");
+  const startSave = () => version.current;
+
+  const markSaved = (saved: number) => {
+    savedVersion.current = Math.max(savedVersion.current, saved);
+    if (saved === version.current) {
+      setStatus("saved");
+    }
   };
+
+  /** Read when leaving the page, so it's current even right after a save. */
+  const isDirty = () => version.current !== savedVersion.current;
 
   return {
     values,
     errors,
     setErrors,
     setField,
-    setValues,
+    load,
+    reset,
     validate,
     status,
+    startSave,
     markSaved,
+    isDirty,
   };
+};
+
+export type RecordForm = ReturnType<typeof useRecordForm>;
+
+const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** An ISO time as the value of a datetime-local input, in this browser's time zone. */
+const toLocalInput = (iso: string) => {
+  const time = new Date(iso);
+  if (iso === "" || Number.isNaN(time.getTime())) {
+    return "";
+  }
+  return new Date(time.getTime() - time.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16);
 };
 
 interface FieldInputProps {
@@ -214,6 +267,23 @@ export const FieldInput = ({
           />
         );
       }
+      case "datetime": {
+        return (
+          <Input
+            {...common}
+            type="datetime-local"
+            value={toLocalInput(text)}
+            onChange={(event) => {
+              const local = event.target.value;
+              onChange(
+                local === ""
+                  ? fromText(field, "")
+                  : new Date(local).toISOString()
+              );
+            }}
+          />
+        );
+      }
       case "text":
       case "url":
       case "email":
@@ -249,9 +319,10 @@ export const FieldInput = ({
       {invalid ? (
         <FieldError id={`${id}-error`}>{error}</FieldError>
       ) : (
-        field.description !== undefined && (
+        (field.description !== undefined || field.widget === "datetime") && (
           <FieldDescription className="text-xs">
             {field.description}
+            {field.widget === "datetime" && ` In your time zone, ${TIME_ZONE}.`}
           </FieldDescription>
         )
       )}

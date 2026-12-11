@@ -10,6 +10,7 @@ export type FieldWidget =
   | "email"
   | "month"
   | "date"
+  | "datetime"
   | "number"
   | "select"
   | "list";
@@ -37,6 +38,8 @@ interface Def {
   innerType?: z.ZodType;
   format?: string;
   entries?: Record<string, string>;
+  shape?: Record<string, z.ZodType>;
+  element?: z.ZodType;
 }
 
 // zod keeps each type's settings on `def`, with a different shape per type; Def lists the parts
@@ -73,6 +76,16 @@ const inferWidget = (def: Def): FieldWidget => {
   }
 };
 
+/** A field's own title, from its metadata or a wrapped schema's. */
+const describeTitle = (schema: z.ZodType): string | undefined => {
+  const { title } = metaOf(schema);
+  const def = defOf(schema);
+  if (title !== undefined || !isWrapper(def) || def.innerType === undefined) {
+    return title;
+  }
+  return describeTitle(def.innerType);
+};
+
 const describeField = (name: string, schema: z.ZodType): Field => {
   let meta = metaOf(schema);
   let optional = false;
@@ -80,12 +93,7 @@ const describeField = (name: string, schema: z.ZodType): Field => {
   let current = schema;
   let def = defOf(current);
 
-  while (
-    (def.type === "optional" ||
-      def.type === "nullable" ||
-      def.type === "default") &&
-    def.innerType
-  ) {
+  while (isWrapper(def) && def.innerType) {
     optional ||= def.type !== "default";
     nullable ||= def.type === "nullable";
     current = def.innerType;
@@ -119,6 +127,41 @@ export const describeFields = (
   Object.entries(schema.shape).map(([name, field]) =>
     describeField(name, field)
   );
+
+const isWrapper = (def: Def) =>
+  def.type === "optional" || def.type === "nullable" || def.type === "default";
+
+/** The child a path key leads to: an object's field or an array's item. */
+const childOf = (schema: z.ZodType, key: PropertyKey) => {
+  let def = defOf(schema);
+  while (isWrapper(def) && def.innerType) {
+    def = defOf(def.innerType);
+  }
+  if (def.type === "object") {
+    return def.shape?.[String(key)];
+  }
+  return def.type === "array" ? def.element : undefined;
+};
+
+/** The label of the field a validation path points into, such as "GitHub URL" for `githubUrl`. */
+export const fieldTitle = (
+  schema: z.ZodType,
+  path: readonly PropertyKey[]
+): string | undefined => {
+  let current = schema;
+  let title: string | undefined;
+  for (const key of path) {
+    const child = childOf(current, key);
+    if (child === undefined) {
+      break;
+    }
+    current = child;
+    if (typeof key === "string") {
+      title = describeTitle(current) ?? title;
+    }
+  }
+  return title;
+};
 
 /** The empty value a new record starts with, for each field. */
 export const emptyValue = (field: Field): unknown => {

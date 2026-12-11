@@ -1,4 +1,3 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Image } from "@tiptap/extension-image";
 import { TableKit } from "@tiptap/extension-table";
 import { Placeholder } from "@tiptap/extensions";
@@ -30,6 +29,7 @@ import {
   Heading2,
   Heading3,
   ImagePlus,
+  TextQuote,
   Italic,
   Link2,
   List,
@@ -38,16 +38,16 @@ import {
   SquareCode,
   Strikethrough,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { toast } from "sonner";
 
-import { errorMessage, orpc } from "@/lib/api";
 import { MOD } from "@/lib/keys";
+import { isImage, useUpload } from "@/lib/upload";
+
+import { MediaPicker } from "./media-picker";
 
 type Mode = "rich" | "markdown";
 
-const FILE_EXTENSION = /\.[^.]+$/u;
 // Raw HTML is the one thing the rich editor would drop, so those bodies open as Markdown.
 // Code is left out, so `Array<string>` in a snippet doesn't count.
 const HTML_TAG = /<\/?[a-z][^>]*>/iu;
@@ -55,12 +55,18 @@ const CODE = /```[\s\S]*?```|`[^`\n]*`/gu;
 const hasRawHtml = (markdown: string) =>
   HTML_TAG.test(markdown.replaceAll(CODE, ""));
 
-const isImage = (media: Media) => media.contentType.startsWith("image/");
-const altFor = (media: Media) => media.filename.replace(FILE_EXTENSION, "");
-const markdownFor = (media: Media) =>
+const markdownFor = (media: Media, alt: string) =>
   isImage(media)
-    ? `![${altFor(media)}](${media.url})`
+    ? `![${alt}](${media.url})`
     : `[${media.filename}](${media.url})`;
+
+// Images written as ![](url), outside code, have nothing for screen readers to say.
+const IMAGE_WITHOUT_ALT = /!\[\s*\]\(/gu;
+const imagesWithoutAlt = (markdown: string) =>
+  markdown.replaceAll(CODE, "").match(IMAGE_WITHOUT_ALT)?.length ?? 0;
+
+/** The files in a paste or drop, if any. */
+const filesIn = (data: DataTransfer | null) => [...(data?.files ?? [])];
 
 const ToolbarButton = ({
   label,
@@ -167,6 +173,67 @@ const LinkButton = ({
   );
 };
 
+/** Edits the alt text of the selected image. */
+const AltTextButton = ({ editor }: { editor: Editor }) => {
+  const [open, setOpen] = useState(false);
+  const [alt, setAlt] = useState("");
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (next) {
+          setAlt(String(editor.getAttributes("image").alt ?? ""));
+        }
+        setOpen(next);
+      }}
+    >
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <PopoverTrigger
+              render={
+                <Toggle size="sm" aria-label="Alt text" pressed={false} />
+              }
+            />
+          }
+        >
+          <TextQuote />
+        </TooltipTrigger>
+        <TooltipContent>Alt text</TooltipContent>
+      </Tooltip>
+      <PopoverContent align="start" className="w-80">
+        <form
+          className="flex gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            editor
+              .chain()
+              .focus()
+              .updateAttributes("image", { alt: alt.trim() })
+              .run();
+            setOpen(false);
+          }}
+        >
+          <Input
+            aria-label="Alt text"
+            placeholder="What the image shows"
+            value={alt}
+            autoFocus
+            onChange={(event) => {
+              setAlt(event.target.value);
+            }}
+          />
+          <Button type="submit" size="lg">
+            Apply
+          </Button>
+        </form>
+      </PopoverContent>
+    </Popover>
+  );
+};
+
 const Toolbar = ({ editor }: { editor: Editor }) => {
   const state = useEditorState({
     editor,
@@ -182,6 +249,7 @@ const Toolbar = ({ editor }: { editor: Editor }) => {
       blockquote: current.isActive("blockquote"),
       codeBlock: current.isActive("codeBlock"),
       link: current.isActive("link"),
+      image: current.isActive("image"),
     }),
   });
   const run = () => editor.chain().focus();
@@ -251,6 +319,7 @@ const Toolbar = ({ editor }: { editor: Editor }) => {
         <Code />
       </ToolbarButton>
       <LinkButton editor={editor} active={state.link} />
+      {state.image && <AltTextButton editor={editor} />}
       <Separator orientation="vertical" className="mx-1 h-5" />
       <ToolbarButton
         label="Bulleted list"
@@ -312,8 +381,13 @@ export const RichTextEditor = ({
   const hasHtml = hasRawHtml(value);
   const [mode, setMode] = useState<Mode>(hasHtml ? "markdown" : "rich");
   const textarea = useRef<HTMLTextAreaElement>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const queryClient = useQueryClient();
+  const [picking, setPicking] = useState(false);
+  const [uploading, setUploading] = useState(0);
+  const upload = useUpload();
+  // The editor's handlers are set once, so they reach the current upload through this.
+  const uploadFiles = useRef<((files: File[], at?: number) => void) | null>(
+    null
+  );
 
   const editor = useEditor({
     extensions: [
@@ -322,7 +396,8 @@ export const RichTextEditor = ({
         underline: false,
         link: { openOnClick: false, autolink: true },
       }),
-      Image,
+      // Markdown images sit inside paragraphs, so they're inline here too.
+      Image.configure({ inline: true }),
       TableKit,
       Placeholder.configure({ placeholder: "Write the post…" }),
       Markdown,
@@ -330,6 +405,27 @@ export const RichTextEditor = ({
     content: value,
     contentType: "markdown",
     editorProps: {
+      handlePaste: (_view, event) => {
+        const files = filesIn(event.clipboardData);
+        if (files.length === 0) {
+          return false;
+        }
+        uploadFiles.current?.(files);
+        return true;
+      },
+      handleDrop: (view, event, _slice, moved) => {
+        const files = filesIn(event.dataTransfer);
+        if (moved || files.length === 0) {
+          return false;
+        }
+        event.preventDefault();
+        const at = view.posAtCoords({
+          left: event.clientX,
+          top: event.clientY,
+        })?.pos;
+        uploadFiles.current?.(files, at);
+        return true;
+      },
       attributes: {
         role: "textbox",
         "aria-multiline": "true",
@@ -346,37 +442,48 @@ export const RichTextEditor = ({
     },
   });
 
-  const upload = useMutation(
-    orpc.media.upload.mutationOptions({
-      onSuccess: () => {
-        void queryClient.invalidateQueries({ queryKey: orpc.media.key() });
-      },
-      onError: (error) => {
-        toast.error(errorMessage(error));
-      },
-    })
-  );
-
-  const insert = (media: Media) => {
+  /** Puts a file in the post: at `at` in the rich view, else where the cursor is. */
+  const insert = (media: Media, alt: string, at?: number) => {
     if (mode === "rich") {
-      const chain = editor.chain().focus();
-      if (isImage(media)) {
-        chain.setImage({ src: media.url, alt: altFor(media) }).run();
-      } else {
-        chain
-          .insertContent({
+      const content = isImage(media)
+        ? { type: "image", attrs: { src: media.url, alt } }
+        : {
             type: "text",
             text: media.filename,
             marks: [{ type: "link", attrs: { href: media.url } }],
-          })
-          .run();
-      }
+          };
+      const chain = editor.chain().focus();
+      (at === undefined
+        ? chain.insertContent(content)
+        : chain.insertContentAt(at, content)
+      ).run();
       return;
     }
     // In Markdown, the file goes where the cursor was when it was picked.
-    const at = textarea.current?.selectionStart ?? value.length;
-    onChange(`${value.slice(0, at)}${markdownFor(media)}${value.slice(at)}`);
+    const cursor = textarea.current?.selectionStart ?? value.length;
+    const current = textarea.current?.value ?? value;
+    onChange(
+      `${current.slice(0, cursor)}${markdownFor(media, alt)}${current.slice(cursor)}`
+    );
   };
+
+  const uploadAll = (files: File[], at?: number) => {
+    setUploading((count) => count + files.length);
+    for (const file of files) {
+      upload.mutate(file, {
+        onSuccess: (media) => {
+          insert(media, "", at);
+        },
+        onSettled: () => {
+          setUploading((count) => count - 1);
+        },
+      });
+    }
+  };
+  useLayoutEffect(() => {
+    uploadFiles.current = uploadAll;
+  });
+  const missingAlt = imagesWithoutAlt(value);
 
   const switchTo = (next: Mode) => {
     if (next === "rich") {
@@ -411,25 +518,20 @@ export const RichTextEditor = ({
           )}
           <Button
             variant="ghost"
-            disabled={upload.isPending}
-            onClick={() => fileInput.current?.click()}
+            onClick={() => {
+              setPicking(true);
+            }}
           >
             <ImagePlus />
-            {upload.isPending ? "Uploading…" : "Insert file"}
+            {uploading > 0 ? `Uploading ${uploading}…` : "Insert file"}
           </Button>
         </div>
       </div>
-      <input
-        ref={fileInput}
-        type="file"
-        className="hidden"
-        aria-label="File to insert"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          if (file) {
-            upload.mutate({ file }, { onSuccess: insert });
-          }
-          event.target.value = "";
+      <MediaPicker
+        open={picking}
+        onOpenChange={setPicking}
+        onPick={(media, alt) => {
+          insert(media, alt);
         }}
       />
       <div
@@ -455,7 +557,32 @@ export const RichTextEditor = ({
           onChange={(event) => {
             onChange(event.target.value);
           }}
+          onPaste={(event) => {
+            const files = filesIn(event.clipboardData);
+            if (files.length > 0) {
+              event.preventDefault();
+              uploadAll(files);
+            }
+          }}
+          onDrop={(event) => {
+            const files = filesIn(event.dataTransfer);
+            if (files.length > 0) {
+              event.preventDefault();
+              uploadAll(files);
+            }
+          }}
         />
+      )}
+      {missingAlt > 0 && (
+        <p className="text-muted-foreground text-xs">
+          {missingAlt === 1
+            ? "1 image has no alt text"
+            : `${missingAlt} images have no alt text`}
+          , so screen readers can’t describe {missingAlt === 1 ? "it" : "them"}.{" "}
+          {mode === "rich"
+            ? "Select an image and use Alt text in the toolbar."
+            : "Write it between the brackets: ![What it shows](…)."}
+        </p>
       )}
     </div>
   );

@@ -6,15 +6,21 @@ import {
   describeFields,
   emptyValue,
 } from "@www/contracts";
-import type { CollectionKey } from "@www/contracts";
+import type { CollectionKey, ConflictData } from "@www/contracts";
+import { Copy } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 
+import { ConflictNotice } from "@/components/conflict-notice";
 import { BackArrow, backLinkClass, EditorForm } from "@/components/editor-form";
 import { FieldList, useRecordForm } from "@/components/fields";
 import type { Values } from "@/components/fields";
+import { HistoryButton, titlesOf } from "@/components/history-sheet";
+import { MoreMenu } from "@/components/more-menu";
 import { Notice } from "@/components/notice";
 import { PageHeader } from "@/components/page-header";
 import { FormSkeleton } from "@/components/skeletons";
-import { errorMessage, issuesFrom, orpc } from "@/lib/api";
+import { conflictFrom, errorMessage, issuesFrom, orpc } from "@/lib/api";
 
 const BackToList = ({ collection }: { collection: CollectionKey }) => (
   <Link
@@ -62,7 +68,13 @@ const EntryPage = () => {
     );
   }
   return (
-    <EntryForm key={id} collection={collection} id={id} initial={entry.data} />
+    <EntryForm
+      key={id}
+      collection={collection}
+      id={id}
+      initial={entry.data}
+      initialUpdatedAt={entry.updatedAt}
+    />
   );
 };
 
@@ -70,10 +82,12 @@ const EntryForm = ({
   collection,
   id,
   initial,
+  initialUpdatedAt,
 }: {
   collection: CollectionKey;
   id?: string;
   initial?: Values;
+  initialUpdatedAt?: number;
 }) => {
   const { label, schema, titleField } = collections[collection];
   const fields = describeFields(schema);
@@ -82,16 +96,21 @@ const EntryForm = ({
     initial ??
       Object.fromEntries(fields.map((field) => [field.name, emptyValue(field)]))
   );
+  // The version this form's edits build on, sent with each save.
+  const [updatedAt, setUpdatedAt] = useState(initialUpdatedAt);
+  const [conflict, setConflict] = useState<ConflictData | null>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const backToList = () => {
+  const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: orpc.key() });
+  };
+  const backToList = () => {
+    refresh();
     void navigate({ to: "/collections/$collection", params: { collection } });
   };
 
   const create = useMutation(
     orpc.collections.create.mutationOptions({
-      onSuccess: backToList,
       onError: (error) => {
         form.setErrors(issuesFrom(error));
       },
@@ -99,23 +118,92 @@ const EntryForm = ({
   );
   const update = useMutation(
     orpc.collections.update.mutationOptions({
-      onSuccess: () => {
-        form.markSaved();
-        void queryClient.invalidateQueries({ queryKey: orpc.key() });
+      onSuccess: (saved) => {
+        setUpdatedAt(saved.updatedAt);
+        setConflict(null);
+        refresh();
       },
       onError: (error) => {
+        const changed = conflictFrom(error);
+        if (changed) {
+          setConflict(changed);
+          return;
+        }
         form.setErrors(issuesFrom(error));
       },
     })
   );
-  const remove = useMutation(
-    orpc.collections.remove.mutationOptions({ onSuccess: backToList })
+  const duplicate = useMutation(
+    orpc.collections.duplicate.mutationOptions({
+      onSuccess: (copy) => {
+        refresh();
+        toast.success("Duplicated. You’re editing the copy.");
+        void navigate({
+          to: "/collections/$collection/$id",
+          params: { collection, id: copy.id },
+        });
+      },
+      onError: (error) => {
+        toast.error(errorMessage(error));
+      },
+    })
   );
-  const error = create.error ?? update.error ?? remove.error;
+  const remove = useMutation(
+    orpc.collections.remove.mutationOptions({
+      onSuccess: () => {
+        // The entry is gone, so its unsaved edits are too.
+        form.reset(form.values);
+        toast.success("Deleted. Find it under Recently deleted to restore it.");
+        backToList();
+      },
+    })
+  );
+  const error =
+    create.error ?? (conflict ? null : update.error) ?? remove.error;
   const title =
     typeof initial?.[titleField] === "string" && initial[titleField] !== ""
       ? initial[titleField]
       : `New ${label.toLowerCase()} entry`;
+
+  const submit = (expectedUpdatedAt: number | undefined) => {
+    const data = form.validate();
+    if (!data) {
+      return;
+    }
+    const version = form.startSave();
+    const onSuccess = () => {
+      form.markSaved(version);
+    };
+    if (id === undefined) {
+      create.mutate(
+        { collection, data },
+        {
+          onSuccess: () => {
+            onSuccess();
+            backToList();
+          },
+        }
+      );
+    } else {
+      update.mutate({ collection, id, data, expectedUpdatedAt }, { onSuccess });
+    }
+  };
+
+  const loadNewer = async () => {
+    if (id === undefined) {
+      return;
+    }
+    const entries = await queryClient.query({
+      ...orpc.collections.list.queryOptions({ input: { collection } }),
+      staleTime: 0,
+    });
+    const fresh = entries.find((item) => item.id === id);
+    if (fresh) {
+      form.reset(fresh.data);
+      setUpdatedAt(fresh.updatedAt);
+    }
+    setConflict(null);
+  };
 
   return (
     <EditorForm
@@ -123,17 +211,38 @@ const EntryForm = ({
       back={<BackToList collection={collection} />}
       title={title}
       status={form.status}
+      isDirty={form.isDirty}
       saving={create.isPending || update.isPending}
+      actions={
+        id !== undefined && (
+          <>
+            <HistoryButton
+              record={{ type: "entry", collection, id }}
+              current={form.values}
+              fieldTitles={titlesOf(fields)}
+              onLoad={(revision) => {
+                form.load(revision.data);
+                toast.success("Loaded the earlier version. Save to keep it.");
+              }}
+            />
+            <MoreMenu
+              label={title}
+              items={[
+                {
+                  label: "Duplicate",
+                  icon: <Copy />,
+                  disabled: duplicate.isPending,
+                  onSelect: () => {
+                    duplicate.mutate({ collection, id });
+                  },
+                },
+              ]}
+            />
+          </>
+        )
+      }
       onSubmit={() => {
-        const data = form.validate();
-        if (!data) {
-          return;
-        }
-        if (id === undefined) {
-          create.mutate({ collection, data });
-        } else {
-          update.mutate({ collection, id, data });
-        }
+        submit(updatedAt);
       }}
       onDelete={
         id === undefined
@@ -144,9 +253,21 @@ const EntryForm = ({
       }
       deleting={remove.isPending}
       deleteTitle={`Delete “${title}”?`}
-      deleteHint="Removes this entry from the list and, once published, from the site."
+      deleteHint="Removes this entry from the list and, once published, from the site. You can restore it from Recently deleted."
     >
       <div className="flex flex-col gap-6">
+        {conflict && (
+          <ConflictNotice
+            conflict={conflict}
+            busy={update.isPending}
+            onLoad={() => {
+              void loadNewer();
+            }}
+            onOverwrite={() => {
+              submit(conflict.changedAt ?? undefined);
+            }}
+          />
+        )}
         {error && <Notice tone="error">{errorMessage(error)}</Notice>}
         <FieldList
           fields={fields}

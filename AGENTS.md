@@ -8,7 +8,16 @@ The site's content lives in D1, not in files. `apps/web` is static and reads it 
 
 - **Adding a field** needs no migration: records are JSON validated against these schemas. Make it optional, or give existing records a value, because `site.content` validates every record and a record that no longer fits fails the web build.
 - **Adding a section**: add its schema to `singletons` or `collections` and to `SiteContent`. The CMS picks it up from the registry; the web page reads it from `getContent()` in `apps/web/src/lib/content.ts`.
-- **Posts** (blog, solution, writeup) are Markdown with kind-specific `meta`. `apps/web/src/content.config.ts` loads them into Astro collections so pages keep `getCollection()` and `render()`.
+- **Posts** (blog, solution, writeup) are Markdown with kind-specific `meta`. `apps/web/src/content.config.ts` loads them into Astro collections so pages keep `getCollection()` and `render()`. A `scheduled` post goes live at `publishAt`: the api's cron (every 5 minutes, `scheduled` in `apps/api/src/index.ts`) marks it published and, when publishing is set up, rebuilds the site.
+
+## Writing content
+
+Every write goes through `apps/api/src/content.ts`, which the oRPC router and MCP both call. Keep new writes on the same pattern:
+
+- **Revisions**: each update and delete saves the record's previous version in the `revision` table, in the same batch as the write. That table backs History, Recently deleted, and the "not live yet" list, so a write that skips it disappears from all three.
+- **Conflicts**: saves take `expectedUpdatedAt` and fail with `CONFLICT` when the record changed after the editor opened it. Changes that aren't edits, such as reordering, keep `updatedAt` as it was.
+- **Site changes**: call `touch()` only when the change affects the built site. Saving a draft post doesn't, so it doesn't mark the site as behind.
+- **Publishing**: `publish.trigger` runs `checkContent` first and refuses if any record would fail the build.
 
 ## Design tokens
 
