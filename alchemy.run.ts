@@ -114,7 +114,9 @@ export default Alchemy.Stack(
         notFoundHandling: "404-page",
       },
       env: {
-        API_URL: apiUrl,
+        // workers.dev, not the custom domain: Bot Fight Mode on ahargunyllib.dev answers 403 to
+        // GitHub's runners, and the build only reads public content, so it needs no cookie.
+        API_URL: api.url.as<string>(),
       },
       dev: {
         command: "pnpm dev",
