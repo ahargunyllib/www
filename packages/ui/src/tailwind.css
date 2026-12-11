@@ -1,0 +1,136 @@
+/*
+ * The design tokens as a Tailwind v4 theme with shadcn's names, for the cms.
+ * Import it after "tailwindcss". Every color comes from tokens.css; Tailwind's
+ * palette is cleared. Sizes keep Tailwind's names: tokens.css already sets
+ * --text-lg/xl/2xl, --leading-*, --radius-*, and the font stacks, and as plain
+ * :root variables they win over Tailwind's defaults.
+ */
+
+@import "tw-animate-css";
+@import "./tokens.css";
+@import "./prose.css";
+@import "./shadcn.css";
+
+@source "./";
+
+/* The dark set in tokens.css applies under data-theme="auto" with a dark OS. */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where([data-theme="auto"], [data-theme="auto"] *) {
+      @slot;
+    }
+  }
+}
+
+/* shadcn's variables, read from the site's tokens. */
+:root {
+  --background: var(--color-bg);
+  --foreground: var(--color-text-primary);
+  --card: var(--color-surface);
+  --card-foreground: var(--color-text-primary);
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-text-primary);
+  --primary: var(--color-text-primary);
+  --primary-foreground: var(--color-bg);
+  --secondary: var(--color-fill);
+  --secondary-foreground: var(--color-text-primary);
+  --muted: var(--color-fill);
+  --muted-foreground: var(--color-text-secondary);
+  --accent: var(--color-fill);
+  --accent-foreground: var(--color-text-primary);
+  --destructive: var(--color-danger);
+  --border: var(--color-border);
+  --input: var(--color-border-strong);
+  --ring: var(--color-text-tertiary);
+  --radius: var(--radius-lg);
+  --sidebar: var(--color-bg);
+  --sidebar-foreground: var(--color-text-secondary);
+  --sidebar-primary: var(--color-text-primary);
+  --sidebar-primary-foreground: var(--color-bg);
+  --sidebar-accent: var(--color-fill);
+  --sidebar-accent-foreground: var(--color-text-primary);
+  --sidebar-border: var(--color-border);
+  --sidebar-ring: var(--color-text-tertiary);
+}
+
+@theme {
+  --color-*: initial;
+}
+
+@theme inline {
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Beyond shadcn: tertiary text, success, and the hairline around images. */
+  --color-faint: var(--color-text-tertiary);
+  --color-success: var(--color-success);
+  --color-hairline: var(--color-outline);
+
+  --text-display: var(--text-display);
+  --text-title: var(--text-h1);
+  --text-heading: var(--text-h2);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    font-feature-settings: "cv05", "cv08", "ss01";
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  /* Links and other elements without their own focus ring. */
+  :where(a, summary):focus-visible {
+    outline: 2px solid var(--color-text-primary);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-text-primary);
+    color: var(--color-bg);
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
+}

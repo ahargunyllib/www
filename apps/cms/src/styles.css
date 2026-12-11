@@ -1,55 +1,47 @@
 @import "tailwindcss";
+@import "@www/ui/tailwind.css";
 
-@theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+/* Tiptap: the editor's body uses the site's .prose; these cover what only the editor shows. */
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--color-faint);
+  pointer-events: none;
 }
 
-@layer base {
-  html {
-    color-scheme: light dark;
-  }
-
-  body {
-    @apply bg-white text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100;
-  }
+.ProseMirror img.ProseMirror-selectednode {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
-/* Rendered Markdown in the post preview. */
-.prose-preview {
-  @apply space-y-4 leading-relaxed;
+.ProseMirror .tableWrapper {
+  overflow-x: auto;
+}
 
-  & h1 {
-    @apply text-2xl font-semibold;
-  }
-  & h2 {
-    @apply mt-8 text-xl font-semibold;
-  }
-  & h3 {
-    @apply mt-6 text-lg font-semibold;
-  }
-  & a {
-    @apply underline underline-offset-2;
-  }
-  & ul {
-    @apply list-disc space-y-1 pl-6;
-  }
-  & ol {
-    @apply list-decimal space-y-1 pl-6;
-  }
-  & code {
-    @apply rounded bg-neutral-100 px-1 font-mono text-sm dark:bg-neutral-800;
-  }
-  & pre {
-    @apply overflow-x-auto rounded-lg bg-neutral-100 p-4 dark:bg-neutral-900;
-  }
-  & pre code {
-    @apply bg-transparent p-0;
-  }
-  & blockquote {
-    @apply border-l-2 border-neutral-300 pl-4 text-neutral-600 dark:border-neutral-700 dark:text-neutral-400;
-  }
-  & img {
-    @apply max-w-full rounded-lg;
-  }
+.ProseMirror table .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklch, var(--ring) 15%, transparent);
+  pointer-events: none;
+}
+
+.ProseMirror td,
+.ProseMirror th {
+  position: relative;
+}
+
+.ProseMirror .column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -1px;
+  bottom: 0;
+  width: 2px;
+  background: var(--ring);
+  pointer-events: none;
+}
+
+.ProseMirror-gapcursor::after {
+  border-top-color: var(--foreground);
 }

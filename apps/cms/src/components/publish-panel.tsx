@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DeployRun, PublishStatus } from "@www/contracts";
-import { ExternalLink, Rocket } from "lucide-react";
+import { Button } from "@www/ui/components/button";
+import { cn } from "@www/ui/lib/utils";
+import { ArrowUpRight } from "lucide-react";
+import { toast } from "sonner";
 
 import { errorMessage, orpc } from "@/lib/api";
 import { timeAgo } from "@/lib/time";
-
-import { Button, Notice } from "./ui";
 
 const isRunning = (run: DeployRun) => run.status !== "completed";
 
@@ -23,7 +24,7 @@ const hasUnpublishedChanges = (status: PublishStatus) => {
 
 const runLabel = (run: DeployRun) => {
   if (isRunning(run)) {
-    return "Publishing…";
+    return "Deploy started";
   }
   return run.conclusion === "success"
     ? "Published"
@@ -42,6 +43,7 @@ export const PublishPanel = () => {
     orpc.publish.trigger.mutationOptions({
       // GitHub takes a moment to list the new run.
       onSuccess: () => {
+        toast.success("Publishing. The site updates in a few minutes.");
         setTimeout(() => {
           void queryClient.invalidateQueries({ queryKey: orpc.publish.key() });
         }, 3000);
@@ -51,11 +53,20 @@ export const PublishPanel = () => {
 
   if (!status.data) {
     return status.error ? (
-      <Notice tone="error">{errorMessage(status.error)}</Notice>
-    ) : null;
+      <p role="alert" className="text-destructive text-xs">
+        {errorMessage(status.error)}
+      </p>
+    ) : (
+      // Holds the panel's height while the status loads.
+      <div className="h-[4.75rem]" />
+    );
   }
   if (!status.data.configured) {
-    return <Notice>Publishing needs GITHUB_DEPLOY_TOKEN on the api.</Notice>;
+    return (
+      <p className="text-faint text-xs leading-normal">
+        Publishing is off. Set GITHUB_DEPLOY_TOKEN on the api to turn it on.
+      </p>
+    );
   }
 
   const [latest] = status.data.runs;
@@ -63,36 +74,43 @@ export const PublishPanel = () => {
   const pending = hasUnpublishedChanges(status.data);
 
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-2.5">
+      <p className="text-muted-foreground flex items-center gap-2 text-xs">
+        <span
+          aria-hidden
+          className={cn(
+            "size-1.5 shrink-0 rounded-full",
+            pending ? "bg-foreground" : "bg-success"
+          )}
+        />
+        {pending ? "Changes not live yet" : "Site is up to date"}
+      </p>
       <Button
-        variant={pending ? "primary" : "secondary"}
+        variant={pending ? "default" : "outline"}
+        size="lg"
         className="w-full"
         disabled={running || publish.isPending}
         onClick={() => {
           publish.mutate({});
         }}
       >
-        <Rocket className="size-4" />
         {running ? "Publishing…" : "Publish site"}
       </Button>
-      <p className="text-xs text-neutral-500">
-        {pending
-          ? "You have changes that aren't live yet."
-          : "The site is up to date."}
-      </p>
       {latest && (
         <a
           href={latest.url}
           target="_blank"
           rel="noreferrer"
-          className="flex items-center gap-1 text-xs text-neutral-500 hover:underline"
+          className="text-faint hover:text-foreground inline-flex items-center gap-1 self-start rounded-sm text-xs transition-colors duration-150"
         >
           {runLabel(latest)} {timeAgo(latest.createdAt)}
-          <ExternalLink className="size-3" />
+          <ArrowUpRight aria-hidden className="size-3" />
         </a>
       )}
       {publish.error && (
-        <Notice tone="error">{errorMessage(publish.error)}</Notice>
+        <p role="alert" className="text-destructive text-xs">
+          {errorMessage(publish.error)}
+        </p>
       )}
     </div>
   );

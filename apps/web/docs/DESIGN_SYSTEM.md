@@ -13,6 +13,12 @@ The site employs an **editorial/magazine aesthetic** characterized by sophistica
 - **Subtle Interactions**: Understated hover states and transitions maintain refinement
 - **Editorial Restraint**: Every element serves the content—no decoration for decoration's sake
 
+## Where the tokens live
+
+The tokens below are in `packages/ui/src/tokens.css` (`@www/ui/tokens.css`), shared by the site and the CMS. The site imports them, and the Markdown styles in `prose.css`, at the top of `src/styles/global.css`. The CMS uses shadcn/ui components built on Base UI, and `@www/ui/tailwind.css` points shadcn's theme variables at these tokens, so change a value once and both follow.
+
+The CMS is an app, not an editorial page, so it adapts a few rules below: it uses filled primary buttons, 8px radii, and visible input borders, because forms need clear controls. Type, color, spacing, and the serif-for-titles rule stay the same. Its extra tokens (`--color-border-strong`, `--color-fill`, `--color-danger`, `--color-success`, `--radius-*`) and its dark set live in the same file; the dark set applies only under `<html data-theme="auto">`, which the site doesn't set.
+
 ## Typography
 
 The typographic system uses a two-font hierarchy that balances personality with readability:
@@ -312,7 +318,9 @@ All text meets WCAG AA standards:
 ## File References
 
 **Core Styles:**
-- `apps/www/src/styles/global.css` - Design tokens, base styles, typography
+- `packages/ui/src/tokens.css` - Design tokens, shared with the CMS
+- `packages/ui/src/prose.css` - Markdown styles for posts, shared with the CMS preview
+- `apps/web/src/styles/global.css` - Reset, base styles, typography
 - `apps/www/src/components/layout.astro` - Page layout structure
 - `apps/www/src/components/cookie-consent.astro` - Editorial consent notice
 

@@ -8,6 +8,8 @@
     },
     "apps/web": {
       "entry": ["src/pages/**/*.astro"],
+      // Imported from global.css, which knip doesn't read.
+      "ignoreDependencies": ["@www/ui"],
     },
     "apps/api": {
       "entry": ["src/index.ts"],

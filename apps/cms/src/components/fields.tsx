@@ -1,21 +1,49 @@
-import type { Field } from "@www/contracts";
-import { ArrowUp, Plus, X } from "lucide-react";
-import { useState } from "react";
+import type { Field as FieldInfo } from "@www/contracts";
+import { Button } from "@www/ui/components/button";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@www/ui/components/field";
+import { Input } from "@www/ui/components/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@www/ui/components/select";
+import { Skeleton } from "@www/ui/components/skeleton";
+import { Textarea } from "@www/ui/components/textarea";
+import { Plus, X } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type * as z from "zod";
 
 import type { FieldIssues } from "@/lib/api";
 
-import { MarkdownEditor } from "./markdown-editor";
-import { Button, FieldShell, Input, Select, Textarea } from "./ui";
+import { DragHandle, useSortable } from "./sortable";
+
+// Tiptap is most of the editor's weight; load it only on pages with a Markdown field.
+const RichTextEditor = lazy(async () => {
+  const module = await import("./rich-text-editor");
+  return { default: module.RichTextEditor };
+});
 
 export type Values = Record<string, unknown>;
+
+export type SaveStatus = "clean" | "dirty" | "saved";
 
 /** Form state for one record, validated with the same schema the api uses. */
 export const useRecordForm = (schema: z.ZodType<Values>, initial: Values) => {
   const [values, setValues] = useState<Values>(initial);
   const [errors, setErrors] = useState<FieldIssues>({});
+  // "saved" lasts until the next edit, so the header can say the save went through.
+  const [status, setStatus] = useState<SaveStatus>("clean");
 
   const setField = (name: string, value: unknown) => {
+    setStatus("dirty");
     setValues((current) => ({ ...current, [name]: value }));
     setErrors((current) =>
       Object.fromEntries(
@@ -43,11 +71,24 @@ export const useRecordForm = (schema: z.ZodType<Values>, initial: Values) => {
     return null;
   };
 
-  return { values, errors, setErrors, setField, setValues, validate };
+  const markSaved = () => {
+    setStatus("saved");
+  };
+
+  return {
+    values,
+    errors,
+    setErrors,
+    setField,
+    setValues,
+    validate,
+    status,
+    markSaved,
+  };
 };
 
 interface FieldInputProps {
-  field: Field;
+  field: FieldInfo;
   value: unknown;
   error?: string;
   onChange: (value: unknown) => void;
@@ -55,7 +96,7 @@ interface FieldInputProps {
 }
 
 // An empty input means "no value": undefined for optional fields, null for nullable ones.
-const fromText = (field: Field, text: string) => {
+const fromText = (field: FieldInfo, text: string) => {
   if (text !== "") {
     return text;
   }
@@ -65,6 +106,9 @@ const fromText = (field: Field, text: string) => {
   return field.optional ? undefined : "";
 };
 
+// Base UI's Select clears with a null value, which this item stands for.
+const NONE = { value: null, label: "None" };
+
 export const FieldInput = ({
   field,
   value,
@@ -73,10 +117,11 @@ export const FieldInput = ({
   idPrefix = "field",
 }: FieldInputProps) => {
   const id = `${idPrefix}-${field.name}`;
+  const invalid = error !== undefined;
   const common = {
     id,
-    "aria-invalid": error === undefined ? undefined : true,
-    "aria-describedby": error === undefined ? undefined : `${id}-error`,
+    "aria-invalid": invalid ? true : undefined,
+    "aria-describedby": invalid ? `${id}-error` : undefined,
   };
   const text =
     typeof value === "string" || typeof value === "number" ? String(value) : "";
@@ -89,6 +134,7 @@ export const FieldInput = ({
             {...common}
             value={text}
             rows={3}
+            className="leading-relaxed"
             onChange={(event) => {
               onChange(fromText(field, event.target.value));
             }}
@@ -96,23 +142,42 @@ export const FieldInput = ({
         );
       }
       case "markdown": {
-        return <MarkdownEditor {...common} value={text} onChange={onChange} />;
+        return (
+          <Suspense
+            fallback={
+              <Skeleton className="min-h-[calc(60vh+2.75rem)] rounded-lg" />
+            }
+          >
+            <RichTextEditor {...common} value={text} onChange={onChange} />
+          </Suspense>
+        );
       }
       case "select": {
+        const items = [
+          ...(field.optional ? [NONE] : []),
+          ...(field.options ?? []).map((option) => ({
+            value: option,
+            label: option,
+          })),
+        ];
         return (
           <Select
-            {...common}
-            value={text}
-            onChange={(event) => {
-              onChange(fromText(field, event.target.value));
+            items={items}
+            value={text === "" ? null : text}
+            onValueChange={(next) => {
+              onChange(fromText(field, typeof next === "string" ? next : ""));
             }}
           >
-            {field.optional ? <option value="">—</option> : null}
-            {field.options?.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
+            <SelectTrigger {...common} className="w-full">
+              <SelectValue placeholder="None" />
+            </SelectTrigger>
+            <SelectContent>
+              {items.map((item) => (
+                <SelectItem key={item.label} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
           </Select>
         );
       }
@@ -137,6 +202,7 @@ export const FieldInput = ({
         return (
           <ListInput
             id={id}
+            label={field.title}
             items={
               Array.isArray(value)
                 ? value.filter(
@@ -172,84 +238,194 @@ export const FieldInput = ({
   })();
 
   return (
-    <FieldShell
-      id={id}
-      label={field.title}
-      description={field.description}
-      error={error}
-      optional={field.optional}
-    >
+    <Field data-invalid={invalid ? true : undefined}>
+      <FieldLabel htmlFor={id} className="justify-between">
+        {field.title}
+        {field.optional && (
+          <span className="text-faint text-xs font-normal">Optional</span>
+        )}
+      </FieldLabel>
       {control}
-    </FieldShell>
+      {invalid ? (
+        <FieldError id={`${id}-error`}>{error}</FieldError>
+      ) : (
+        field.description !== undefined && (
+          <FieldDescription className="text-xs">
+            {field.description}
+          </FieldDescription>
+        )
+      )}
+    </Field>
   );
 };
 
+const LIST_ITEM = "list-item";
+
+let nextKey = 0;
+const newKey = () => {
+  nextKey += 1;
+  return `item-${nextKey}`;
+};
+
+const ListRow = ({
+  rowKey,
+  index,
+  count,
+  id,
+  label,
+  item,
+  onMove,
+  onChange,
+  onEnter,
+  onRemove,
+}: {
+  rowKey: string;
+  index: number;
+  count: number;
+  id: string;
+  label: string;
+  item: string;
+  onMove: (from: number, to: number) => void;
+  onChange: (item: string) => void;
+  onEnter: () => void;
+  onRemove: () => void;
+}) => {
+  const { row, handle, isDragging } = useSortable({
+    type: `${LIST_ITEM}-${id}`,
+    index,
+    onMove,
+  });
+  return (
+    <div
+      ref={row}
+      data-key={rowKey}
+      className="flex items-center gap-1 data-[dragging=true]:opacity-40"
+      data-dragging={isDragging}
+    >
+      <DragHandle
+        ref={handle}
+        label={`${label} ${index + 1}`}
+        index={index}
+        count={count}
+        onMove={onMove}
+      />
+      <Input
+        id={index === 0 ? id : undefined}
+        aria-label={`${label} ${index + 1}`}
+        value={item}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+        onKeyDown={(event) => {
+          // Enter adds the next item instead of submitting the form.
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            onEnter();
+          }
+        }}
+      />
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={`Remove ${label.toLowerCase()} ${index + 1}`}
+        className="text-faint"
+        onClick={onRemove}
+      >
+        <X />
+      </Button>
+    </div>
+  );
+};
+
+/** A list of short texts, such as tags: drag to reorder, Enter to add the next. */
 const ListInput = ({
   id,
+  label,
   items,
   onChange,
 }: {
   id: string;
+  label: string;
   items: string[];
   onChange: (items: string[]) => void;
 }) => {
-  const update = (index: number, item: string) => {
-    onChange(items.map((current, i) => (i === index ? item : current)));
+  const list = useRef<HTMLDivElement>(null);
+  // Items can repeat, so each row gets its own key that moves with it.
+  const [keys, setKeys] = useState(() => items.map(newKey));
+  const rowKeys =
+    keys.length === items.length
+      ? keys
+      : items.map((_, i) => keys[i] ?? newKey());
+  // The row to focus once the list re-renders, such as one just added.
+  const focusKey = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (focusKey.current !== null) {
+      list.current
+        ?.querySelector<HTMLInputElement>(
+          `[data-key="${focusKey.current}"] input`
+        )
+        ?.focus();
+      focusKey.current = null;
+    }
+  });
+
+  const insertAfter = (index: number) => {
+    const key = newKey();
+    focusKey.current = key;
+    setKeys(rowKeys.toSpliced(index + 1, 0, key));
+    onChange(items.toSpliced(index + 1, 0, ""));
   };
   const remove = (index: number) => {
-    onChange(items.filter((_, i) => i !== index));
+    setKeys(rowKeys.toSpliced(index, 1));
+    onChange(items.toSpliced(index, 1));
   };
-  const moveUp = (index: number) => {
-    const previous = items[index - 1];
-    const item = items[index];
-    if (previous !== undefined && item !== undefined) {
-      onChange(items.toSpliced(index - 1, 2, item, previous));
+  const move = (from: number, to: number) => {
+    const item = items[from];
+    const key = rowKeys[from];
+    if (item === undefined || key === undefined) {
+      return;
     }
+    setKeys(rowKeys.toSpliced(from, 1).toSpliced(to, 0, key));
+    onChange(items.toSpliced(from, 1).toSpliced(to, 0, item));
   };
 
   return (
-    <div className="space-y-2">
-      {items.map((item, index) => (
-        // Items can repeat and have no ids, so the position is the key.
-        // oxlint-disable-next-line react/no-array-index-key
-        <div key={index} className="flex gap-1.5">
-          <Input
-            id={index === 0 ? id : undefined}
-            aria-label={`Item ${index + 1}`}
-            value={item}
-            onChange={(event) => {
-              update(index, event.target.value);
+    <div ref={list} className="flex flex-col gap-2">
+      {items.map((item, index) => {
+        const key = rowKeys[index] ?? String(index);
+        return (
+          <ListRow
+            key={key}
+            rowKey={key}
+            index={index}
+            count={items.length}
+            id={id}
+            label={label}
+            item={item}
+            onMove={move}
+            onChange={(next) => {
+              onChange(
+                items.map((current, i) => (i === index ? next : current))
+              );
             }}
-          />
-          <Button
-            variant="ghost"
-            aria-label={`Move item ${index + 1} up`}
-            disabled={index === 0}
-            onClick={() => {
-              moveUp(index);
+            onEnter={() => {
+              insertAfter(index);
             }}
-          >
-            <ArrowUp className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            aria-label={`Remove item ${index + 1}`}
-            onClick={() => {
+            onRemove={() => {
               remove(index);
             }}
-          >
-            <X className="size-4" />
-          </Button>
-        </div>
-      ))}
+          />
+        );
+      })}
       <Button
         variant="ghost"
-        className="text-neutral-600 dark:text-neutral-400"
+        className="text-muted-foreground self-start"
         onClick={() => {
-          onChange([...items, ""]);
+          insertAfter(items.length - 1);
         }}
       >
-        <Plus className="size-4" /> Add item
+        <Plus /> Add item
       </Button>
     </div>
   );
@@ -267,14 +443,14 @@ export const FieldList = ({
   onChange,
   path,
 }: {
-  fields: Field[];
+  fields: FieldInfo[];
   values: Values;
   errors: FieldIssues;
   onChange: (name: string, value: unknown) => void;
   /** Where these values sit in the record, such as "meta" for a post's extra fields. */
   path?: string;
 }) => (
-  <div className="space-y-5">
+  <FieldGroup className="gap-6">
     {fields.map((field) => (
       <FieldInput
         key={field.name}
@@ -290,5 +466,5 @@ export const FieldList = ({
         idPrefix={path}
       />
     ))}
-  </div>
+  </FieldGroup>
 );

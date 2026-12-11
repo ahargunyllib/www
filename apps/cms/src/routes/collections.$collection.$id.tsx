@@ -7,13 +7,24 @@ import {
   emptyValue,
 } from "@www/contracts";
 import type { CollectionKey } from "@www/contracts";
-import { ArrowLeft } from "lucide-react";
 
+import { BackArrow, backLinkClass, EditorForm } from "@/components/editor-form";
 import { FieldList, useRecordForm } from "@/components/fields";
 import type { Values } from "@/components/fields";
-import { Button, Notice, PageHeader } from "@/components/ui";
+import { Notice } from "@/components/notice";
+import { PageHeader } from "@/components/page-header";
+import { FormSkeleton } from "@/components/skeletons";
 import { errorMessage, issuesFrom, orpc } from "@/lib/api";
-import { confirmAction } from "@/lib/confirm";
+
+const BackToList = ({ collection }: { collection: CollectionKey }) => (
+  <Link
+    to="/collections/$collection"
+    params={{ collection }}
+    className={backLinkClass}
+  >
+    <BackArrow /> {collections[collection].label}
+  </Link>
+);
 
 const EntryPage = () => {
   const { collection, id } = Route.useParams();
@@ -28,11 +39,27 @@ const EntryPage = () => {
     return <Notice tone="error">{errorMessage(entries.error)}</Notice>;
   }
   if (!entries.data) {
-    return null;
+    return (
+      <div className="max-w-(--content-width)">
+        <PageHeader
+          back={<BackToList collection={collection} />}
+          title="Loading…"
+        />
+        <FormSkeleton />
+      </div>
+    );
   }
   const entry = entries.data.find((item) => item.id === id);
   if (!entry) {
-    return <Notice>This entry was deleted.</Notice>;
+    return (
+      <div className="max-w-(--content-width)">
+        <PageHeader
+          back={<BackToList collection={collection} />}
+          title="Entry not found"
+        />
+        <Notice>This entry was deleted, or the link is wrong.</Notice>
+      </div>
+    );
   }
   return (
     <EntryForm key={id} collection={collection} id={id} initial={entry.data} />
@@ -72,7 +99,10 @@ const EntryForm = ({
   );
   const update = useMutation(
     orpc.collections.update.mutationOptions({
-      onSuccess: backToList,
+      onSuccess: () => {
+        form.markSaved();
+        void queryClient.invalidateQueries({ queryKey: orpc.key() });
+      },
       onError: (error) => {
         form.setErrors(issuesFrom(error));
       },
@@ -81,19 +111,20 @@ const EntryForm = ({
   const remove = useMutation(
     orpc.collections.remove.mutationOptions({ onSuccess: backToList })
   );
-  const saving = create.isPending || update.isPending;
   const error = create.error ?? update.error ?? remove.error;
   const title =
-    typeof initial?.[titleField] === "string"
+    typeof initial?.[titleField] === "string" && initial[titleField] !== ""
       ? initial[titleField]
       : `New ${label.toLowerCase()} entry`;
 
   return (
-    <form
-      className="max-w-2xl"
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
+    <EditorForm
+      className="max-w-(--content-width)"
+      back={<BackToList collection={collection} />}
+      title={title}
+      status={form.status}
+      saving={create.isPending || update.isPending}
+      onSubmit={() => {
         const data = form.validate();
         if (!data) {
           return;
@@ -104,40 +135,18 @@ const EntryForm = ({
           update.mutate({ collection, id, data });
         }
       }}
+      onDelete={
+        id === undefined
+          ? undefined
+          : () => {
+              remove.mutate({ collection, id });
+            }
+      }
+      deleting={remove.isPending}
+      deleteTitle={`Delete “${title}”?`}
+      deleteHint="Removes this entry from the list and, once published, from the site."
     >
-      <Link
-        to="/collections/$collection"
-        params={{ collection }}
-        className="mb-3 inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
-      >
-        <ArrowLeft className="size-4" /> {label}
-      </Link>
-      <PageHeader
-        title={title}
-        actions={
-          <>
-            {id !== undefined && (
-              <Button
-                variant="danger"
-                disabled={remove.isPending}
-                onClick={() => {
-                  if (
-                    confirmAction(`Delete "${title}"? This can’t be undone.`)
-                  ) {
-                    remove.mutate({ collection, id });
-                  }
-                }}
-              >
-                Delete
-              </Button>
-            )}
-            <Button type="submit" variant="primary" disabled={saving}>
-              {saving ? "Saving…" : "Save"}
-            </Button>
-          </>
-        }
-      />
-      <div className="space-y-5">
+      <div className="flex flex-col gap-6">
         {error && <Notice tone="error">{errorMessage(error)}</Notice>}
         <FieldList
           fields={fields}
@@ -148,7 +157,7 @@ const EntryForm = ({
           }}
         />
       </div>
-    </form>
+    </EditorForm>
   );
 };
 
