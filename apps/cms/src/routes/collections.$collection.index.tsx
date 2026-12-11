@@ -2,22 +2,156 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CollectionKey, collections } from "@www/contracts";
 import type { Entry } from "@www/contracts";
-import { ArrowDown, ArrowUp, Plus } from "lucide-react";
+import { Button } from "@www/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@www/ui/components/dropdown-menu";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@www/ui/components/empty";
+import { cn } from "@www/ui/lib/utils";
+import {
+  ArrowDown,
+  ArrowUp,
+  ListOrdered,
+  MoreHorizontal,
+  Plus,
+} from "lucide-react";
+import { useRef, useState } from "react";
 
-import { Button, buttonClass, List, Notice, PageHeader } from "@/components/ui";
+import { Notice } from "@/components/notice";
+import { PageHeader } from "@/components/page-header";
+import { ListSkeleton } from "@/components/skeletons";
+import { DragHandle, useSortable } from "@/components/sortable";
 import { errorMessage, orpc } from "@/lib/api";
 
 const display = (value: unknown) =>
   typeof value === "string" || typeof value === "number" ? String(value) : "";
 
+const moveItem = <T,>(items: T[], from: number, to: number) => {
+  const next = [...items];
+  const [item] = next.splice(from, 1);
+  if (item !== undefined) {
+    next.splice(to, 0, item);
+  }
+  return next;
+};
+
+const EntryRow = ({
+  collection,
+  entry,
+  index,
+  count,
+  onMove,
+  onDrop,
+}: {
+  collection: CollectionKey;
+  entry: Entry;
+  index: number;
+  count: number;
+  onMove: (from: number, to: number) => void;
+  onDrop: () => void;
+}) => {
+  const { titleField, subtitleField } = collections[collection];
+  const { row, handle, isDragging } = useSortable({
+    type: `entry:${collection}`,
+    index,
+    onMove,
+    onDrop,
+  });
+  const title = display(entry.data[titleField]) || "Untitled";
+  const moveBy = (by: -1 | 1) => {
+    onMove(index, index + by);
+    onDrop();
+  };
+
+  return (
+    <li
+      ref={row}
+      className={cn(
+        "bg-background flex items-center gap-1 transition-opacity duration-150",
+        isDragging && "opacity-40"
+      )}
+    >
+      <DragHandle
+        ref={handle}
+        label={title}
+        index={index}
+        count={count}
+        onMove={onMove}
+        onDrop={onDrop}
+      />
+      <Link
+        to="/collections/$collection/$id"
+        params={{ collection, id: entry.id }}
+        className="hover:bg-muted flex min-w-0 flex-1 items-baseline gap-4 rounded-md px-2 py-3 transition-colors duration-150"
+      >
+        <span className="text-faint w-5 shrink-0 font-mono text-xs tabular-nums">
+          {String(index + 1).padStart(2, "0")}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-base">{title}</span>
+          <span className="text-faint block truncate text-sm">
+            {display(entry.data[subtitleField])}
+          </span>
+        </span>
+      </Link>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`More for ${title}`}
+              className="text-faint"
+            />
+          }
+        >
+          <MoreHorizontal />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-40">
+          <DropdownMenuItem
+            disabled={index === 0}
+            onClick={() => {
+              moveBy(-1);
+            }}
+          >
+            <ArrowUp /> Move up
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={index === count - 1}
+            onClick={() => {
+              moveBy(1);
+            }}
+          >
+            <ArrowDown /> Move down
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </li>
+  );
+};
+
 const CollectionPage = () => {
   const { collection } = Route.useParams();
-  const { label, titleField, subtitleField } = collections[collection];
+  const { label } = collections[collection];
   const queryClient = useQueryClient();
   const listOptions = orpc.collections.list.queryOptions({
     input: { collection },
   });
   const entries = useQuery(listOptions);
+  // The order while a drag is under way; saved when the row is dropped.
+  const [draft, setDraft] = useState<Entry[] | null>(null);
+  const draftRef = useRef<Entry[] | null>(null);
+  const shown = draft ?? entries.data;
 
   const reorder = useMutation(
     orpc.collections.reorder.mutationOptions({
@@ -40,82 +174,87 @@ const CollectionPage = () => {
     })
   );
 
-  const move = (index: number, by: -1 | 1) => {
-    const ids = (entries.data ?? []).map((item) => item.id);
-    const first = Math.min(index, index + by);
-    const [upper, lower] = [ids[first], ids[first + 1]];
-    if (upper !== undefined && lower !== undefined) {
-      reorder.mutate({
-        collection,
-        ids: ids.toSpliced(first, 2, lower, upper),
-      });
+  const onMove = (from: number, to: number) => {
+    const current = draftRef.current ?? entries.data ?? [];
+    if (to < 0 || to >= current.length) {
+      return;
+    }
+    draftRef.current = moveItem(current, from, to);
+    setDraft(draftRef.current);
+  };
+
+  const onDrop = () => {
+    const next = draftRef.current;
+    draftRef.current = null;
+    setDraft(null);
+    const saved = entries.data?.map((item) => item.id).join(",");
+    const ids = next?.map((item) => item.id);
+    if (ids && ids.join(",") !== saved) {
+      reorder.mutate({ collection, ids });
     }
   };
 
+  const newLink = (
+    <Button
+      size="lg"
+      nativeButton={false}
+      render={
+        <Link
+          to="/collections/$collection/$id"
+          params={{ collection, id: "new" }}
+        />
+      }
+    >
+      <Plus data-icon="inline-start" /> New entry
+    </Button>
+  );
+
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-(--content-width)">
       <PageHeader
         title={label}
-        description="Shown on the site in this order."
-        actions={
-          <Link
-            to="/collections/$collection/$id"
-            params={{ collection, id: "new" }}
-            className={buttonClass("primary")}
-          >
-            <Plus className="size-4" /> New
-          </Link>
-        }
+        description="The site shows these in this order. Drag to reorder."
+        actions={entries.data?.length === 0 ? undefined : newLink}
       />
-      {entries.error && (
-        <Notice tone="error">{errorMessage(entries.error)}</Notice>
-      )}
-      {reorder.error && (
-        <Notice tone="error">{errorMessage(reorder.error)}</Notice>
-      )}
-      {entries.data?.length === 0 && <Notice>Nothing here yet.</Notice>}
-      {entries.data && entries.data.length > 0 && (
-        <List>
-          {entries.data.map((item, index) => (
-            <li key={item.id} className="flex items-center gap-2 px-3 py-2">
-              <Link
-                to="/collections/$collection/$id"
-                params={{ collection, id: item.id }}
-                className="min-w-0 flex-1 rounded-md px-1 py-1 hover:bg-neutral-50 dark:hover:bg-neutral-900"
-              >
-                <span className="block truncate text-sm font-medium">
-                  {display(item.data[titleField]) || "Untitled"}
-                </span>
-                <span className="block truncate text-xs text-neutral-500">
-                  {display(item.data[subtitleField])}
-                </span>
-              </Link>
-              <Button
-                variant="ghost"
-                aria-label="Move up"
-                disabled={index === 0 || reorder.isPending}
-                onClick={() => {
-                  move(index, -1);
-                }}
-              >
-                <ArrowUp className="size-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                aria-label="Move down"
-                disabled={
-                  index === entries.data.length - 1 || reorder.isPending
-                }
-                onClick={() => {
-                  move(index, 1);
-                }}
-              >
-                <ArrowDown className="size-4" />
-              </Button>
-            </li>
-          ))}
-        </List>
-      )}
+      <div className="flex flex-col gap-4">
+        {entries.error && (
+          <Notice tone="error">{errorMessage(entries.error)}</Notice>
+        )}
+        {reorder.error && (
+          <Notice tone="error">{errorMessage(reorder.error)}</Notice>
+        )}
+        {entries.isPending && <ListSkeleton />}
+        {entries.data?.length === 0 && (
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <ListOrdered />
+              </EmptyMedia>
+              <EmptyTitle>No {label.toLowerCase()} yet</EmptyTitle>
+              <EmptyDescription>
+                Add the first entry. Entries show on the site in the order you
+                set here.
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>{newLink}</EmptyContent>
+          </Empty>
+        )}
+        {shown && shown.length > 0 && (
+          <ul className="divide-y border-y">
+            {shown.map((entry, index) => (
+              <EntryRow
+                key={entry.id}
+                collection={collection}
+                entry={entry}
+                index={index}
+                count={shown.length}
+                onMove={onMove}
+                onDrop={onDrop}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 };

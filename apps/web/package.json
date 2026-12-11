@@ -15,6 +15,7 @@
     "@astrojs/sitemap": "catalog:",
     "@orpc/client": "catalog:",
     "@www/contracts": "catalog:",
+    "@www/ui": "catalog:",
     "astro": "catalog:"
   },
   "devDependencies": {

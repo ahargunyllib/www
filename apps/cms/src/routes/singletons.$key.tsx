@@ -6,11 +6,13 @@ import {
   SingletonKey,
   singletons,
 } from "@www/contracts";
-import { useState } from "react";
 
+import { EditorForm } from "@/components/editor-form";
 import { FieldList, useRecordForm } from "@/components/fields";
 import type { Values } from "@/components/fields";
-import { Button, Notice, PageHeader } from "@/components/ui";
+import { Notice } from "@/components/notice";
+import { PageHeader } from "@/components/page-header";
+import { FormSkeleton } from "@/components/skeletons";
 import { errorMessage, issuesFrom, orpc } from "@/lib/api";
 
 const SingletonPage = () => {
@@ -21,7 +23,12 @@ const SingletonPage = () => {
     return <Notice tone="error">{errorMessage(query.error)}</Notice>;
   }
   if (!query.data) {
-    return null;
+    return (
+      <div className="max-w-(--content-width)">
+        <PageHeader title={singletons[key].label} />
+        <FormSkeleton />
+      </div>
+    );
   }
   // Remount when the key changes, so the form starts from that record.
   return (
@@ -43,13 +50,12 @@ const SingletonForm = ({
     initial ??
       Object.fromEntries(fields.map((field) => [field.name, emptyValue(field)]))
   );
-  const [saved, setSaved] = useState(false);
   const queryClient = useQueryClient();
 
   const save = useMutation(
     orpc.singletons.save.mutationOptions({
       onSuccess: () => {
-        setSaved(true);
+        form.markSaved();
         void queryClient.invalidateQueries({ queryKey: orpc.key() });
       },
       onError: (error) => {
@@ -59,40 +65,31 @@ const SingletonForm = ({
   );
 
   return (
-    <form
-      className="max-w-2xl"
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        setSaved(false);
+    <EditorForm
+      className="max-w-(--content-width)"
+      title={label}
+      description="One page on the site. Publish to put changes live."
+      status={form.status}
+      saving={save.isPending}
+      onSubmit={() => {
         const data = form.validate();
         if (data) {
           save.mutate({ key: singletonKey, data });
         }
       }}
     >
-      <PageHeader
-        title={label}
-        actions={
-          <Button type="submit" variant="primary" disabled={save.isPending}>
-            {save.isPending ? "Saving…" : "Save"}
-          </Button>
-        }
-      />
-      <div className="space-y-5">
+      <div className="flex flex-col gap-6">
         {save.error && <Notice tone="error">{errorMessage(save.error)}</Notice>}
-        {saved && <Notice>Saved. Publish to put it on the site.</Notice>}
         <FieldList
           fields={fields}
           values={form.values}
           errors={form.errors}
           onChange={(name, value) => {
-            setSaved(false);
             form.setField(name, value);
           }}
         />
       </div>
-    </form>
+    </EditorForm>
   );
 };
 

@@ -10,6 +10,12 @@ The site's content lives in D1, not in files. `apps/web` is static and reads it 
 - **Adding a section**: add its schema to `singletons` or `collections` and to `SiteContent`. The CMS picks it up from the registry; the web page reads it from `getContent()` in `apps/web/src/lib/content.ts`.
 - **Posts** (blog, solution, writeup) are Markdown with kind-specific `meta`. `apps/web/src/content.config.ts` loads them into Astro collections so pages keep `getCollection()` and `render()`.
 
+## Design tokens
+
+`packages/ui` (`@www/ui`) holds the design tokens and Markdown styles that web and cms share, plus the cms's shadcn/ui components (Base UI flavor, under `src/components`). Web imports `tokens.css` and `prose.css` from `global.css`. The cms imports `tailwind.css`, which clears Tailwind's palette and points shadcn's variables (`--background`, `--muted-foreground`, `--border`, `--ring`, …) at the tokens, so use shadcn's utilities (`bg-background`, `text-muted-foreground`, `border`, `text-destructive`) plus `text-faint`, `text-success`, `font-serif`, and `text-title`; a raw Tailwind color like `neutral-500` doesn't exist there. Add a value to `tokens.css` first, then map it in `tailwind.css`. `apps/web/docs/DESIGN_SYSTEM.md` explains the system.
+
+Add a shadcn component from `packages/ui` with `pnpm dlx shadcn@latest add <name>`; `components.json` there sets the Base UI style and the `@www/ui/*` aliases. Lint skips the generated components. The cms builds on them: Tiptap (with `@tiptap/markdown`, so bodies stay Markdown) for post bodies, react-dnd for reordering, and cmdk for the ⌘K menu.
+
 ## Database
 
 Schema: `apps/api/src/db/schema.ts`. After changing it, run `vp run db:generate` and commit the new folder in `apps/api/migrations`. Alchemy applies migrations on `dev` and `deploy`.

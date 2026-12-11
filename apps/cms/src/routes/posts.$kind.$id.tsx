@@ -8,14 +8,15 @@ import {
   postKinds,
 } from "@www/contracts";
 import type { Field, Post } from "@www/contracts";
-import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 
+import { BackArrow, backLinkClass, EditorForm } from "@/components/editor-form";
 import { FieldInput, FieldList, useRecordForm } from "@/components/fields";
 import type { Values } from "@/components/fields";
-import { Button, Notice, PageHeader } from "@/components/ui";
+import { Notice } from "@/components/notice";
+import { PageHeader, SectionLabel } from "@/components/page-header";
+import { FormSkeleton } from "@/components/skeletons";
 import { errorMessage, issuesFrom, orpc } from "@/lib/api";
-import { confirmAction } from "@/lib/confirm";
 
 const PostPage = () => {
   const { kind, id } = Route.useParams();
@@ -31,10 +32,21 @@ const PostPage = () => {
     return <Notice tone="error">{errorMessage(post.error)}</Notice>;
   }
   if (!post.data) {
-    return null;
+    return (
+      <div className="max-w-(--content-width)">
+        <PageHeader back={<BackToPosts kind={kind} />} title="Loading…" />
+        <FormSkeleton />
+      </div>
+    );
   }
   return <PostForm key={id} kind={kind} post={post.data} />;
 };
+
+const BackToPosts = ({ kind }: { kind: PostKind }) => (
+  <Link to="/posts/$kind" params={{ kind }} className={backLinkClass}>
+    <BackArrow /> {postKinds[kind].label}
+  </Link>
+);
 
 const NON_SLUG_CHARACTERS = /[^a-z0-9]+/gu;
 const EDGE_DASHES = /^-+|-+$/gu;
@@ -93,7 +105,6 @@ const PostForm = ({ kind, post }: { kind: PostKind; post?: Post }) => {
   const form = useRecordForm(schema, initial);
   // A new post's slug follows its title until the slug is edited by hand.
   const [slugFollowsTitle, setSlugFollowsTitle] = useState(!post);
-  const [saved, setSaved] = useState(false);
 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -119,7 +130,7 @@ const PostForm = ({ kind, post }: { kind: PostKind; post?: Post }) => {
   const update = useMutation(
     orpc.posts.update.mutationOptions({
       onSuccess: () => {
-        setSaved(true);
+        form.markSaved();
         refresh();
       },
       onError: (error) => {
@@ -136,12 +147,10 @@ const PostForm = ({ kind, post }: { kind: PostKind; post?: Post }) => {
     })
   );
 
-  const saving = create.isPending || update.isPending;
   const error = create.error ?? update.error ?? remove.error;
   const meta = isValues(form.values.meta) ? form.values.meta : {};
 
   const setField = (name: string, value: unknown) => {
-    setSaved(false);
     if (name === "slug") {
       setSlugFollowsTitle(false);
     }
@@ -152,11 +161,17 @@ const PostForm = ({ kind, post }: { kind: PostKind; post?: Post }) => {
   };
 
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        setSaved(false);
+    <EditorForm
+      back={<BackToPosts kind={kind} />}
+      title={textOf(form.values.title, "Untitled post")}
+      description={
+        <span className="font-mono text-xs">
+          /{postKinds[kind].path}/{textOf(form.values.slug, "…")}
+        </span>
+      }
+      status={form.status}
+      saving={create.isPending || update.isPending}
+      onSubmit={() => {
         const values = form.validate();
         if (values === null) {
           return;
@@ -169,45 +184,23 @@ const PostForm = ({ kind, post }: { kind: PostKind; post?: Post }) => {
           update.mutate({ id, post: data });
         }
       }}
+      onDelete={
+        id === undefined
+          ? undefined
+          : () => {
+              remove.mutate({ id });
+            }
+      }
+      deleting={remove.isPending}
+      deleteTitle="Delete this post?"
+      deleteHint="Deletes the post. Once published, its page goes away too."
     >
-      <Link
-        to="/posts/$kind"
-        params={{ kind }}
-        className="mb-3 inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
-      >
-        <ArrowLeft className="size-4" /> {postKinds[kind].label}
-      </Link>
-      <PageHeader
-        title={textOf(form.values.title, "Untitled post")}
-        description={`/${postKinds[kind].path}/${textOf(form.values.slug, "…")}`}
-        actions={
-          <>
-            {id !== undefined && (
-              <Button
-                variant="danger"
-                disabled={remove.isPending}
-                onClick={() => {
-                  if (
-                    confirmAction("Delete this post? This can't be undone.")
-                  ) {
-                    remove.mutate({ id });
-                  }
-                }}
-              >
-                Delete
-              </Button>
-            )}
-            <Button type="submit" variant="primary" disabled={saving}>
-              {saving ? "Saving…" : "Save"}
-            </Button>
-          </>
-        }
-      />
-      <div className="mb-5 space-y-2">
-        {error && <Notice tone="error">{errorMessage(error)}</Notice>}
-        {saved && <Notice>Saved. Publish to put it on the site.</Notice>}
-      </div>
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      {error && (
+        <div className="mb-6">
+          <Notice tone="error">{errorMessage(error)}</Notice>
+        </div>
+      )}
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_19rem]">
         {bodyField && (
           <FieldInput
             field={bodyField}
@@ -218,25 +211,33 @@ const PostForm = ({ kind, post }: { kind: PostKind; post?: Post }) => {
             }}
           />
         )}
-        <aside className="space-y-5">
+        <aside className="flex flex-col gap-6 xl:border-l xl:pl-10">
+          <SectionLabel>Details</SectionLabel>
           <FieldList
             fields={settingsFields}
             values={form.values}
             errors={form.errors}
             onChange={setField}
           />
-          <FieldList
-            fields={metaFields}
-            values={meta}
-            errors={form.errors}
-            path="meta"
-            onChange={(name, value) => {
-              setField("meta", { ...meta, [name]: value });
-            }}
-          />
+          {metaFields.length > 0 && (
+            <>
+              <SectionLabel className="mt-4 border-t pt-6">
+                {postKinds[kind].label}
+              </SectionLabel>
+              <FieldList
+                fields={metaFields}
+                values={meta}
+                errors={form.errors}
+                path="meta"
+                onChange={(name, value) => {
+                  setField("meta", { ...meta, [name]: value });
+                }}
+              />
+            </>
+          )}
         </aside>
       </div>
-    </form>
+    </EditorForm>
   );
 };
 
