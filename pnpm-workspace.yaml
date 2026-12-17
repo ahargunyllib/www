@@ -35,7 +35,7 @@ catalog:
   "@tiptap/pm": ^3.35.2
   "@tiptap/react": ^3.35.2
   "@tiptap/starter-kit": ^3.35.2
-  "@types/node": ^24
+  "@types/node": ^26
   "@types/react": ^19.3.3
   "@types/react-dom": ^19.3.0
   "@vitejs/plugin-react": ^6.3.1
