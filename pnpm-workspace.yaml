@@ -55,7 +55,7 @@ catalog:
   hono: ^4.13.23
   knip: ^6.51.1
   lucide-react: ^1.88.0
-  marked: 17.0.6
+  marked: 18.4.1
   nanoid: ^6.0.2
   oxfmt: ^0.81.0
   oxlint: ^1.96.0
