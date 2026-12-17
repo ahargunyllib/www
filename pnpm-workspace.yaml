@@ -57,7 +57,7 @@ catalog:
   lucide-react: ^1.88.0
   marked: 17.0.6
   nanoid: ^6.0.2
-  oxfmt: ^0.81.0
+  oxfmt: ^0.82.0
   oxlint: ^1.96.0
   oxlint-tsgolint: ^7.0.2009
   react: ^19.3.1
@@ -73,5 +73,5 @@ catalog:
   ultracite: ^8.3.2
   # Must match the vite-plus-core version that vite-plus pins.
   vite: npm:@voidzero-dev/vite-plus-core@8.4.0
-  vite-plus: 1.9.0
+  vite-plus: 1.10.0
   zod: ^4.6.7
