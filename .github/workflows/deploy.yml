@@ -33,7 +33,7 @@ jobs:
         run: echo "::notice::CLOUDFLARE_API_TOKEN isn't set in the production environment, so nothing was deployed."
       - uses: actions/checkout@v7.0.1
         if: env.HAS_CLOUDFLARE_TOKEN == 'true'
-      - uses: voidzero-dev/setup-vp@v1.22.0
+      - uses: voidzero-dev/setup-vp@v1.22.1
         if: env.HAS_CLOUDFLARE_TOKEN == 'true'
         with:
           node-version-file: .node-version
