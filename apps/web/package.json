@@ -9,9 +9,11 @@
     "sync": "CONTENT_TYPES_ONLY=1 astro sync",
     "build": "astro build",
     "preview": "astro preview",
+    "test": "vp test",
     "typecheck": "CONTENT_TYPES_ONLY=1 astro check"
   },
   "dependencies": {
+    "@astrojs/markdown-satteri": "catalog:",
     "@astrojs/rss": "catalog:",
     "@astrojs/sitemap": "catalog:",
     "@fontsource-variable/cormorant": "catalog:",
@@ -30,6 +32,7 @@
     "@astrojs/check": "catalog:",
     "@orpc/contract": "catalog:",
     "@types/node": "catalog:",
+    "satteri": "catalog:",
     "typescript": "catalog:"
   }
 }

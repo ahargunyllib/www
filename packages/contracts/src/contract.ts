@@ -207,10 +207,24 @@ export type Agent = z.infer<typeof Agent>;
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const Dimension = z.number().int().positive();
 
+/**
+ * Stored image sizes in pixels, by media key (the part of a file's URL after /media/), so the
+ * site can give each image its width and height. Files uploaded before sizes were saved aren't in it.
+ */
+export const ImageSizes = z.record(
+  z.string(),
+  z.object({ width: Dimension, height: Dimension })
+);
+export type ImageSizes = z.infer<typeof ImageSizes>;
+
+/** Everything one build of the site reads. */
+export const SiteBuild = SiteContent.extend({ imageSizes: ImageSizes });
+export type SiteBuild = z.infer<typeof SiteBuild>;
+
 export const contract = {
   site: {
     /** Published content for one build of the site. Public. */
-    content: oc.output(SiteContent),
+    content: oc.output(SiteBuild),
   },
   singletons: {
     get: oc.input(z.object({ key: SingletonKey })).output(

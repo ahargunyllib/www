@@ -1,6 +1,6 @@
 import { ORPCError } from "@orpc/server";
-import type { Media, MediaUse } from "@www/contracts";
-import { desc, eq } from "drizzle-orm";
+import type { ImageSizes, Media, MediaUse } from "@www/contracts";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import { allRecords } from "./content.ts";
@@ -49,6 +49,21 @@ export const listMedia = async (
   ]);
   return rows.map((row) =>
     toMedia(apiUrl, row, usesOf(records, row.key).length)
+  );
+};
+
+/** The width and height of every image whose size was saved at upload. */
+export const imageSizes = async (db: Database): Promise<ImageSizes> => {
+  const rows = await db
+    .select({ key: media.key, width: media.width, height: media.height })
+    .from(media)
+    .where(and(isNotNull(media.width), isNotNull(media.height)));
+  return Object.fromEntries(
+    rows.flatMap((row) =>
+      row.width !== null && row.height !== null
+        ? [[row.key, { width: row.width, height: row.height }]]
+        : []
+    )
   );
 };
 
