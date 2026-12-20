@@ -15,6 +15,12 @@ updates:
     commit-message:
       prefix: "chore"
       include: scope
+    ignore:
+      # Node runs at the major in .node-version (24). Its types stay on the same
+      # major, or they would allow APIs that Node 24 doesn't have.
+      - dependency-name: "@types/node"
+        update-types:
+          - "version-update:semver-major"
     groups:
       # Alchemy v2 is in beta. Update its packages together.
       alchemy:
