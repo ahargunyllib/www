@@ -195,7 +195,7 @@ const postFields = {
       "Drafts stay off the site. Scheduled posts go live on their own at their time.",
   }),
   publishAt: z.iso
-    .datetime({ offset: true, message: "Publish at must be a date and time" })
+    .datetime({ offset: true, error: "Publish at must be a date and time" })
     .optional()
     .meta({
       title: "Publish at",
