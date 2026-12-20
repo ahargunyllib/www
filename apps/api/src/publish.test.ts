@@ -52,7 +52,11 @@ describe("publishSite", () => {
     expect(fetch).toHaveBeenCalledOnce();
     expect(fetch).toHaveBeenCalledWith(
       "https://api.github.com/repos/owner/repo/actions/workflows/deploy.yml/dispatches",
-      expect.objectContaining({ method: "POST" })
+      expect.objectContaining({
+        method: "POST",
+        // Only the site: the api and cms deploy when main changes.
+        body: JSON.stringify({ ref: "main", inputs: { target: "site" } }),
+      })
     );
   });
 

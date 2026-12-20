@@ -17,7 +17,7 @@ Every write goes through `apps/api/src/content.ts`, which the oRPC router and MC
 - **Revisions**: each update and delete saves the record's previous version in the `revision` table, in the same batch as the write. That table backs History, Recently deleted, and the "not live yet" list, so a write that skips it disappears from all three.
 - **Conflicts**: saves take `expectedUpdatedAt` and fail with `CONFLICT` when the record changed after the editor opened it. Changes that aren't edits, such as reordering, keep `updatedAt` as it was.
 - **Site changes**: call `touch()` only when the change affects the built site. Saving a draft post doesn't, so it doesn't mark the site as behind.
-- **Publishing**: `publish.trigger` runs `checkContent` first and refuses if any record would fail the build.
+- **Publishing**: `publish.trigger` runs `checkContent` first and refuses if any record would fail the build. It starts `deploy.yml` with target `site`, which deploys only `apps/web` (`pnpm run deploy:site`); a push to `main` deploys everything.
 
 ## Design tokens
 

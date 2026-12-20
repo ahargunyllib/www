@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "alchemy dev",
     "deploy": "ALCHEMY_STAGE=prod alchemy deploy --yes",
+    "deploy:site": "ALCHEMY_STAGE=prod alchemy deploy --yes --include Web",
     "destroy": "ALCHEMY_STAGE=prod alchemy destroy --yes",
     "build": "vp run -r build",
     "typecheck": "vp run -r typecheck",

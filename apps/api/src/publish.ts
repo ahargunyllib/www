@@ -5,8 +5,8 @@ import type { DeployRun, PublishStatus } from "@www/contracts";
 import * as content from "./content.ts";
 import type { Database } from "./db/index.ts";
 
-// Publishing rebuilds the static site: it runs the deploy workflow on GitHub Actions, which
-// deploys the stack, and the web build reads the content again.
+// Publishing rebuilds the static site: it runs the deploy workflow on GitHub Actions with
+// target "site", which builds and deploys only apps/web, and the build reads the content again.
 
 export interface PublishSettings {
   token: string;
@@ -80,9 +80,10 @@ export const triggerDeploy = async (settings: PublishSettings) => {
       message: "Publishing isn't set up: the api has no GITHUB_DEPLOY_TOKEN",
     });
   }
+  // "site" rebuilds only the static site; a push to main deploys the rest.
   await github(settings, `/actions/workflows/${WORKFLOW}/dispatches`, {
     method: "POST",
-    body: JSON.stringify({ ref: BRANCH }),
+    body: JSON.stringify({ ref: BRANCH, inputs: { target: "site" } }),
   });
 };
 
