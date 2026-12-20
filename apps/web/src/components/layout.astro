@@ -1,40 +1,53 @@
 ---
+import "@/styles/fonts";
 import "@/styles/global.css";
+
+import { getContent } from "@/lib/content";
+import { SITE_URL, twitterHandle } from "@/lib/site";
+import Footer from "./footer.astro";
+import Header from "./header.astro";
 import Umami from "./umami.astro";
-import CookieConsent from "./cookie-consent.astro";
 
 interface Props {
   title: string;
   description: string;
   canonical?: string;
   ogImage?: string;
+  /** "article" for posts. */
+  ogType?: "website" | "article";
+  /** For pages that shouldn't be in search results, such as an empty list. */
+  noindex?: boolean;
 }
 
-const { title, description, canonical, ogImage } = Astro.props;
-const siteUrl = "https://ahargunyllib.dev";
-const canonicalUrl = canonical || new URL(Astro.url.pathname, siteUrl).href;
-const ogImageUrl = ogImage
-  ? new URL(ogImage, siteUrl).href
-  : `${siteUrl}/og-image.png`;
+const {
+  title,
+  description,
+  canonical,
+  ogImage,
+  ogType = "website",
+  noindex = false,
+} = Astro.props;
+
+const { profile, socialLinks } = await getContent();
+const canonicalUrl = canonical ?? new URL(Astro.url.pathname, SITE_URL).href;
+const ogImageUrl = new URL(ogImage ?? "/og-image.png", SITE_URL).href;
+const twitter = twitterHandle(socialLinks);
 
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "Person",
-  name: "Nugraha Billy Viandy",
-  url: siteUrl,
-  jobTitle: "Software Engineer",
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Malang",
-    addressCountry: "Indonesia",
-  },
-  email: "contact@ahargunyllib.dev",
-  sameAs: ["https://twitter.com/53kwaf", "https://github.com/ahargunyllib"],
+  name: profile.name,
+  url: SITE_URL,
+  jobTitle: profile.role,
+  description: profile.metaDescription,
+  homeLocation: { "@type": "Place", name: profile.location },
+  email: profile.email,
+  sameAs: socialLinks.map((link) => link.url),
 };
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="auto">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -42,67 +55,75 @@ const jsonLd = {
 
     <title>{title}</title>
     <meta name="description" content={description}>
-
-    <!-- Canonical URL -->
     <link rel="canonical" href={canonicalUrl}>
+    {noindex && <meta name="robots" content="noindex">}
 
-    <!-- Favicons -->
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-
-    <!-- Theme Color -->
-    <meta name="theme-color" content="#fafafa">
-
-    <!-- Preconnect for Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-    <!-- Preload Critical Fonts -->
     <link
-      rel="preload"
-      href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,300..700;1,300..700&display=swap"
-      as="style"
-    >
-    <link
-      rel="preload"
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap"
-      as="style"
+      rel="alternate"
+      type="application/rss+xml"
+      title={profile.name}
+      href="/rss.xml"
     >
 
-    <!-- Google Fonts -->
-    <link
-      href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300..700&family=Cormorant:ital,wght@0,300..700;1,300..700&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap"
-      rel="stylesheet"
+    <!-- Match --color-bg in @www/ui/tokens.css. -->
+    <meta
+      name="theme-color"
+      content="#fafafa"
+      media="(prefers-color-scheme: light)"
+    >
+    <meta
+      name="theme-color"
+      content="#111111"
+      media="(prefers-color-scheme: dark)"
     >
 
-    <!-- Open Graph -->
     <meta property="og:title" content={title}>
     <meta property="og:description" content={description}>
-    <meta property="og:type" content="website">
+    <meta property="og:type" content={ogType}>
     <meta property="og:url" content={canonicalUrl}>
     <meta property="og:image" content={ogImageUrl}>
-    <meta property="og:site_name" content="Nugraha Billy Viandy">
+    <meta property="og:site_name" content={profile.name}>
 
-    <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@ahargunyllib">
-    <meta name="twitter:creator" content="@ahargunyllib">
+    {twitter && <meta name="twitter:site" content={twitter}>}
+    {twitter && <meta name="twitter:creator" content={twitter}>}
     <meta name="twitter:title" content={title}>
     <meta name="twitter:description" content={description}>
     <meta name="twitter:image" content={ogImageUrl}>
 
-    <!-- JSON-LD Structured Data -->
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)}/>
 
     <Umami websiteId="48062ad1-90e3-48a6-9691-571c063ea4a9"/>
   </head>
   <body>
     <div class="container">
-      <slot/>
+      <a href="#main" class="skip-link">Skip to content</a>
+      <Header/>
+      <main id="main">
+        <slot/>
+      </main>
+      <Footer/>
     </div>
-    <CookieConsent/>
   </body>
 </html>
+
+<style>
+  .skip-link {
+    position: absolute;
+    top: var(--space-1);
+    left: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    transform: translateY(-200%);
+  }
+
+  .skip-link:focus-visible {
+    transform: none;
+  }
+</style>

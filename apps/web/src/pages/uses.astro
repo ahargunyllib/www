@@ -1,12 +1,12 @@
 ---
-import Footer from "@/components/footer.astro";
 import Layout from "@/components/layout.astro";
 import Section from "@/components/section.astro";
 
 import type { UsesCategory } from "@www/contracts";
 import { getContent } from "@/lib/content";
+import { SITE_URL } from "@/lib/site";
 
-const { uses } = await getContent();
+const { profile, uses } = await getContent();
 
 const groupedUses: Record<UsesCategory, typeof uses> = {
   hardware: [],
@@ -27,9 +27,9 @@ const categoryOrder: UsesCategory[] = ["hardware", "os", "software"];
 ---
 
 <Layout
-  title="Uses - Nugraha Billy Viandy"
+  title={`Uses - ${profile.name}`}
   description="Tools, software, and hardware I use for development, security research, and competitive programming."
-  canonical="https://ahargunyllib.dev/uses"
+  canonical={`${SITE_URL}/uses`}
 >
   <Section>
     <h1>Uses</h1>
@@ -63,7 +63,6 @@ const categoryOrder: UsesCategory[] = ["hardware", "os", "software"];
         ))}
   </Section>
 
-  <Footer/>
 </Layout>
 
 <style>

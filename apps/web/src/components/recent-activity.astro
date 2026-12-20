@@ -1,6 +1,8 @@
 ---
 import { getContent, latestPost } from "@/lib/content";
 
+// index.astro shows this section only when there is a solution or a writeup.
+
 const { posts } = await getContent();
 const latestProblem = latestPost(posts, "solution");
 const latestWriteup = latestPost(posts, "writeup");
@@ -11,7 +13,7 @@ const formatTimeAgo = (timestamp: string): string => {
   const diffMs = now.getTime() - past.getTime();
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
 
-  if (diffDays === 0) {
+  if (diffDays <= 0) {
     return "Today";
   }
   if (diffDays === 1) {
@@ -21,64 +23,57 @@ const formatTimeAgo = (timestamp: string): string => {
     return `${diffDays} days ago`;
   }
   if (diffDays < 30) {
-    return `${Math.floor(diffDays / 7)} weeks ago`;
+    const weeks = Math.floor(diffDays / 7);
+    return weeks === 1 ? "1 week ago" : `${weeks} weeks ago`;
   }
-  return `${Math.floor(diffDays / 30)} months ago`;
+  if (diffDays < 365) {
+    const months = Math.floor(diffDays / 30);
+    return months === 1 ? "1 month ago" : `${months} months ago`;
+  }
+  const years = Math.floor(diffDays / 365);
+  return years === 1 ? "1 year ago" : `${years} years ago`;
 };
 
-const getPlatformDisplay = (platform: string): string => {
-  const displays: Record<string, string> = {
-    codeforces: "Codeforces",
-    leetcode: "LeetCode",
-    tlx: "TLX",
-    atcoder: "AtCoder",
-    other: "Other",
-  };
-  return displays[platform] ?? platform;
+const platformLabels: Record<string, string> = {
+  codeforces: "Codeforces",
+  leetcode: "LeetCode",
+  tlx: "TLX",
+  atcoder: "AtCoder",
+  other: "Other",
 };
 ---
 
-{!latestProblem && !latestWriteup ? (
-    <div class="empty-state">
-      <p class="text-secondary">No recent activity yet. Check back soon.</p>
-    </div>
-  ) : (
-    <div class="recent-activity">
-      {latestProblem && (
-        <div class="activity-item">
-          <p class="activity-label text-tertiary text-small">
-            Last Solved CP Problem
-          </p>
-          <a href={`/solutions/${latestProblem.slug}`} class="activity-content">
-            {latestProblem.title}
-          </a>
-          <p class="activity-meta mono text-tertiary">
-            {getPlatformDisplay(latestProblem.meta.platform)} ·{" "}
-            {formatTimeAgo(latestProblem.date)}
-          </p>
-        </div>
-      )}
-
-      {latestWriteup && (
-        <div class="activity-item">
-          <p class="activity-label text-tertiary text-small">Last Writeup</p>
-          <a href={`/writeups/${latestWriteup.slug}`} class="activity-content">
-            {latestWriteup.title}
-          </a>
-          <p class="activity-meta mono text-tertiary">
-            {latestWriteup.meta.competition} · {formatTimeAgo(latestWriteup.date)}
-          </p>
-        </div>
-      )}
+<div class="recent-activity">
+  {latestProblem && (
+    <div class="activity-item">
+      <p class="activity-label text-tertiary text-small">
+        Last solved CP problem
+      </p>
+      <a href={`/solutions/${latestProblem.slug}`} class="activity-content">
+        {latestProblem.title}
+      </a>
+      <p class="activity-meta mono text-tertiary">
+        {platformLabels[latestProblem.meta.platform] ??
+          latestProblem.meta.platform}{" "}
+        · {formatTimeAgo(latestProblem.date)}
+      </p>
     </div>
   )}
 
-<style>
-  .empty-state {
-    padding: var(--space-3) 0;
-    text-align: center;
-  }
+  {latestWriteup && (
+    <div class="activity-item">
+      <p class="activity-label text-tertiary text-small">Last writeup</p>
+      <a href={`/writeups/${latestWriteup.slug}`} class="activity-content">
+        {latestWriteup.title}
+      </a>
+      <p class="activity-meta mono text-tertiary">
+        {latestWriteup.meta.competition} · {formatTimeAgo(latestWriteup.date)}
+      </p>
+    </div>
+  )}
+</div>
 
+<style>
   .recent-activity {
     display: flex;
     flex-direction: column;
@@ -95,9 +90,11 @@ const getPlatformDisplay = (platform: string): string => {
     text-transform: uppercase;
     letter-spacing: 0.05em;
     font-weight: 500;
+    margin-bottom: 0;
   }
 
   .activity-content {
+    align-self: flex-start;
     font-size: var(--text-body);
     font-weight: 500;
     line-height: var(--leading-normal);
@@ -105,5 +102,6 @@ const getPlatformDisplay = (platform: string): string => {
 
   .activity-meta {
     font-size: var(--text-small);
+    margin-bottom: 0;
   }
 </style>

@@ -1,19 +1,22 @@
 ---
 import { getCollection } from "astro:content";
-import Footer from "@/components/footer.astro";
 import Layout from "@/components/layout.astro";
 import Section from "@/components/section.astro";
+import { getContent } from "@/lib/content";
+import { formatDate, readingTime, SITE_URL } from "@/lib/site";
 
 const writeupEntries = await getCollection("writeup");
 const sortedWriteups = writeupEntries.toSorted(
   (a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime()
 );
+const { profile } = await getContent();
 ---
 
 <Layout
-  title="Writeups - Nugraha Billy Viandy"
+  title={`Writeups - ${profile.name}`}
   description="CTF and competitive programming writeups with solutions and explanations."
-  canonical="https://ahargunyllib.dev/writeups"
+  canonical={`${SITE_URL}/writeups`}
+  noindex={sortedWriteups.length === 0}
 >
   <Section>
     <h1>Writeups</h1>
@@ -47,13 +50,11 @@ const sortedWriteups = writeupEntries.toSorted(
                   </>
                 )}
                 {" · "}
-                <span>
-                  {new Date(entry.data.date).toLocaleDateString("en-US", {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric",
-                  })}
-                </span>
+                <time datetime={entry.data.date}>
+                  {formatDate(entry.data.date)}
+                </time>
+                {" · "}
+                <span>{readingTime(entry.body)}</span>
               </div>
               <div class="writeup-tags mono text-tertiary">
                 {entry.data.tags.join(" · ")}
@@ -68,7 +69,6 @@ const sortedWriteups = writeupEntries.toSorted(
       )}
   </Section>
 
-  <Footer/>
 </Layout>
 
 <style>

@@ -1,11 +1,15 @@
 ---
 import Layout from "@/components/layout.astro";
 import Section from "@/components/section.astro";
+import { getContent } from "@/lib/content";
+
+const { profile } = await getContent();
 ---
 
 <Layout
-  title="404 - Page Not Found | Nugraha Billy Viandy"
+  title={`404 - Page Not Found | ${profile.name}`}
   description="Page not found."
+  noindex
 >
   <Section>
     <div class="not-found">
@@ -28,8 +32,7 @@ import Section from "@/components/section.astro";
     align-items: center;
     justify-content: center;
     text-align: center;
-    min-height: 100dvh;
-    padding: var(--space-12) 0;
+    padding: var(--space-8) 0;
   }
 
   .error-code {

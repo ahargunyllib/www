@@ -1,8 +1,9 @@
 ---
 import { getCollection } from "astro:content";
-import Footer from "@/components/footer.astro";
 import Layout from "@/components/layout.astro";
 import Section from "@/components/section.astro";
+import { getContent } from "@/lib/content";
+import { formatDate, readingTime, SITE_URL } from "@/lib/site";
 
 const solutionEntries = await getCollection("solution");
 const sortedSolutions = solutionEntries.toSorted(
@@ -19,12 +20,14 @@ const getPlatformDisplay = (platform: string): string => {
   };
   return displays[platform] ?? platform;
 };
+const { profile } = await getContent();
 ---
 
 <Layout
-  title="Solutions - Nugraha Billy Viandy"
+  title={`Solutions - ${profile.name}`}
   description="Competitive programming solutions and explanations."
-  canonical="https://ahargunyllib.dev/solutions"
+  canonical={`${SITE_URL}/solutions`}
+  noindex={sortedSolutions.length === 0}
 >
   <Section>
     <h1>Solutions</h1>
@@ -55,13 +58,11 @@ const getPlatformDisplay = (platform: string): string => {
                 {" · "}
                 <span class="capitalize">{entry.data.difficulty}</span>
                 {" · "}
-                <span>
-                  {new Date(entry.data.date).toLocaleDateString("en-US", {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric",
-                  })}
-                </span>
+                <time datetime={entry.data.date}>
+                  {formatDate(entry.data.date)}
+                </time>
+                {" · "}
+                <span>{readingTime(entry.body)}</span>
               </div>
               <div class="solution-tags mono text-tertiary">
                 {entry.data.tags.join(" · ")}
@@ -72,7 +73,6 @@ const getPlatformDisplay = (platform: string): string => {
       )}
   </Section>
 
-  <Footer/>
 </Layout>
 
 <style>

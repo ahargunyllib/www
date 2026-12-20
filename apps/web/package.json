@@ -12,11 +12,19 @@
     "typecheck": "CONTENT_TYPES_ONLY=1 astro check"
   },
   "dependencies": {
+    "@astrojs/rss": "catalog:",
     "@astrojs/sitemap": "catalog:",
+    "@fontsource-variable/cormorant": "catalog:",
+    "@fontsource-variable/fira-code": "catalog:",
+    "@fontsource-variable/plus-jakarta-sans": "catalog:",
+    "@fontsource/cormorant": "catalog:",
+    "@fontsource/plus-jakarta-sans": "catalog:",
     "@orpc/client": "catalog:",
+    "@resvg/resvg-js": "catalog:",
     "@www/contracts": "catalog:",
     "@www/ui": "catalog:",
-    "astro": "catalog:"
+    "astro": "catalog:",
+    "satori": "catalog:"
   },
   "devDependencies": {
     "@astrojs/check": "catalog:",

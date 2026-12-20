@@ -1,7 +1,8 @@
 ---
-import Footer from "@/components/footer.astro";
 import Layout from "@/components/layout.astro";
 import Section from "@/components/section.astro";
+import { getContent } from "@/lib/content";
+import { formatDate, readingTime, SITE_URL } from "@/lib/site";
 import { getCollection, render } from "astro:content";
 
 export const getStaticPaths = async () => {
@@ -14,12 +15,15 @@ export const getStaticPaths = async () => {
 
 const { entry } = Astro.props;
 const { Content } = await render(entry);
+const { profile } = await getContent();
 ---
 
 <Layout
-  title={`${entry.data.title} - Nugraha Billy Viandy`}
+  title={`${entry.data.title} - ${profile.name}`}
   description={entry.data.excerpt}
-  canonical={`https://ahargunyllib.dev/blogs/${entry.id}`}
+  canonical={`${SITE_URL}/blogs/${entry.id}`}
+  ogImage={`/og/blogs/${entry.id}.png`}
+  ogType="article"
 >
   <Section>
     <nav class="back-nav">
@@ -30,13 +34,11 @@ const { Content } = await render(entry);
       <header class="post-header">
         <h1>{entry.data.title}</h1>
         <div class="post-meta">
-          <time class="text-tertiary mono">
-            {new Date(entry.data.date).toLocaleDateString("en-US", {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-              })}
-          </time>
+          <p class="post-date text-tertiary mono">
+            <time datetime={entry.data.date}>{formatDate(entry.data.date)}</time>
+            {" · "}
+            {readingTime(entry.body)}
+          </p>
           <div class="post-tags mono text-tertiary">
             {entry.data.tags.join(" · ")}
           </div>
@@ -49,7 +51,6 @@ const { Content } = await render(entry);
     </article>
   </Section>
 
-  <Footer/>
 </Layout>
 
 <style>
@@ -81,8 +82,9 @@ const { Content } = await render(entry);
     gap: var(--space-2);
   }
 
-  .post-meta time {
+  .post-date {
     font-size: var(--text-small);
+    margin-bottom: 0;
   }
 
   .post-tags {
