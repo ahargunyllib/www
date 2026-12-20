@@ -24,7 +24,6 @@ import {
   Plus,
   Rocket,
 } from "lucide-react";
-import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -34,22 +33,6 @@ import { entriesOf } from "@/lib/entries";
 
 const display = (value: unknown) =>
   typeof value === "string" || typeof value === "number" ? String(value) : "";
-
-/** Opens and closes the menu with ⌘K or Ctrl+K. */
-export const useCommandMenuShortcut = (toggle: () => void) => {
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        toggle();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [toggle]);
-};
 
 // As a shortcut slot, so the item hides its check mark and the hint sits at the end.
 const Hint = ({ children }: { children: ReactNode }) => (

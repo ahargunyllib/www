@@ -32,7 +32,7 @@ import { toast } from "sonner";
 import { Notice } from "@/components/notice";
 import { PageHeader } from "@/components/page-header";
 import { ListSkeleton } from "@/components/skeletons";
-import { DragHandle, useSortable } from "@/components/sortable";
+import { DragHandle, SortableList, useSortable } from "@/components/sortable";
 import { errorMessage, orpc } from "@/lib/api";
 
 const display = (value: unknown) =>
@@ -267,19 +267,21 @@ const CollectionPage = () => {
           </Empty>
         )}
         {shown && shown.length > 0 && (
-          <ul className="divide-y border-y">
-            {shown.map((entry, index) => (
-              <EntryRow
-                key={entry.id}
-                collection={collection}
-                entry={entry}
-                index={index}
-                count={shown.length}
-                onMove={onMove}
-                onDrop={onDrop}
-              />
-            ))}
-          </ul>
+          <SortableList>
+            <ul className="divide-y border-y">
+              {shown.map((entry, index) => (
+                <EntryRow
+                  key={entry.id}
+                  collection={collection}
+                  entry={entry}
+                  index={index}
+                  count={shown.length}
+                  onMove={onMove}
+                  onDrop={onDrop}
+                />
+              ))}
+            </ul>
+          </SortableList>
         )}
       </div>
     </div>
