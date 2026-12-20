@@ -13,7 +13,7 @@ catalog:
   "@alchemy.run/cloudflare": 2.0.0-beta.88
   "@astrojs/check": ^0.9.12
   "@astrojs/rss": ^4.0.20
-  "@astrojs/markdown-satteri": ^0.4.10
+  "@astrojs/markdown-satteri": ^0.5.0
   "@astrojs/sitemap": ^3.7.8
   "@base-ui/react": ^1.9.0
   "@better-auth/drizzle-adapter": ^1.7.30
@@ -73,7 +73,7 @@ catalog:
   react-dnd: ^16.0.1
   react-dnd-html5-backend: ^16.0.1
   react-dom: ^19.3.1
-  satori: ^0.64.3
+  satori: ^0.67.0
   satteri: ^0.11.7
   sonner: ^2.0.8
   tailwind-merge: ^3.7.3
