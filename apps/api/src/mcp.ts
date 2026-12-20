@@ -4,6 +4,7 @@ import { ORPCError } from "@orpc/server";
 import {
   CollectionKey,
   collections,
+  ExpectedUpdatedAt,
   PostInput,
   PostKind,
   postKinds,
@@ -31,7 +32,7 @@ export interface McpContext {
 
 const INSTRUCTIONS = `This server edits the content of ahargunyllib.dev, a personal website: the profile, the services page, ordered collections (experience, projects, and more), and Markdown posts (blog posts, competitive programming solutions, and CTF writeups).
 
-Call get_content_model first: it lists every section and the JSON Schema its records must fit. Saving a record replaces it whole, so read it, change what you need, and send all of its fields back. Pass the updatedAt you read as expectedUpdatedAt: if the record changed since, the save fails instead of overwriting someone else's edit, and you can read it again.
+Call get_content_model first: it lists every section and the JSON Schema its records must fit. Saving a record replaces it whole, so read it, change what you need, and send all of its fields back. Every save needs the updatedAt you read, as expectedUpdatedAt (null for a singleton never saved): if the record changed since, the save fails instead of overwriting someone else's edit. Read it again, and ask the user before overwriting their newer edit.
 
 Every edit and delete keeps the version it replaced. list_revisions shows a record's earlier versions, list_deleted shows deleted records, and restore_revision puts either back.
 
@@ -119,15 +120,6 @@ const contentModel = () => ({
     schema: schemaOf(PostInput),
   },
 });
-
-const ExpectedUpdatedAt = z
-  .number()
-  .int()
-  .nullable()
-  .optional()
-  .describe(
-    "The updatedAt you read (null for a singleton never saved). The save fails if the record changed since."
-  );
 
 const Data = z
   .record(z.string(), z.unknown())

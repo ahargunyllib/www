@@ -1,10 +1,11 @@
 import { ORPCError } from "@orpc/server";
+import { ConflictData, ExpectedUpdatedAt } from "@www/contracts";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test";
 
 import * as content from "./content.ts";
 import type { Database } from "./db/index.ts";
-import { entry, post, revision } from "./db/schema.ts";
+import { entry, post, revision, singleton } from "./db/schema.ts";
 import { createTestDb } from "./test/d1.ts";
 import { blogPost, later, project } from "./test/fixtures.ts";
 
@@ -27,6 +28,11 @@ const errorCode = async (promise: Promise<unknown>) => {
     return error instanceof ORPCError ? String(error.code) : "not an ORPCError";
   }
   return "no error";
+};
+
+const updatedAtOf = async (key: "profile" | "services") => {
+  const { updatedAt } = await content.getSingleton(db, key);
+  return updatedAt;
 };
 
 const revisionsOf = async (recordId: string) =>
@@ -97,6 +103,71 @@ describe("conflicts", () => {
     ).toBe("CONFLICT");
   });
 
+  test("a save without expectedUpdatedAt is refused, with a message telling an agent to read first", () => {
+    const missing = ExpectedUpdatedAt.safeParse(undefined);
+    expect(missing.success).toBe(false);
+    expect(missing.error?.issues[0]?.message).toMatch(/Read the record first/u);
+    expect(ExpectedUpdatedAt.safeParse(null).success).toBe(true);
+    expect(ExpectedUpdatedAt.safeParse(1_796_947_200_000).success).toBe(true);
+  });
+
+  test("overwriting with the changedAt from a conflict saves over the newer version", async () => {
+    const created = await content.createEntry(db, "projects", project());
+    await later();
+    await content.updateEntry(db, "projects", created.id, project("Theirs"), {
+      source: "mcp",
+      expectedUpdatedAt: created.updatedAt,
+    });
+
+    const conflict = await content
+      .updateEntry(db, "projects", created.id, project("Mine"), {
+        source: "cms",
+        expectedUpdatedAt: created.updatedAt,
+      })
+      .catch((error: unknown) => error);
+    const { changedAt } = ConflictData.parse(
+      conflict instanceof ORPCError ? conflict.data : null
+    );
+    expect(changedAt).not.toBeNull();
+
+    const saved = await content.updateEntry(
+      db,
+      "projects",
+      created.id,
+      project("Mine"),
+      { source: "cms", expectedUpdatedAt: changedAt }
+    );
+    expect(saved.data).toMatchObject({ name: "Mine" });
+  });
+
+  test("a singleton never saved is created with null, and null fails once it exists", async () => {
+    const { data } = await content.getSingleton(db, "services");
+    await db.delete(singleton).where(eq(singleton.key, "services"));
+    expect(await updatedAtOf("services")).toBeNull();
+    const created = await content.saveSingleton(db, "services", data, {
+      source: "cms",
+      expectedUpdatedAt: null,
+    });
+    expect(await updatedAtOf("services")).toBe(created.updatedAt);
+
+    const before = await content.listRevisions(db, {
+      type: "singleton",
+      key: "profile",
+    });
+    const profile = await content.getSingleton(db, "profile");
+    expect(
+      await errorCode(
+        content.saveSingleton(db, "profile", profile.data, {
+          source: "mcp",
+          expectedUpdatedAt: null,
+        })
+      )
+    ).toBe("CONFLICT");
+    expect(
+      await content.listRevisions(db, { type: "singleton", key: "profile" })
+    ).toHaveLength(before.length);
+  });
+
   test("reordering keeps each entry's updatedAt, so open editors don't conflict", async () => {
     const before = await content.listEntries(db, "experiences");
     expect(before.length).toBeGreaterThan(1);
@@ -124,6 +195,7 @@ describe("revisions", () => {
     const created = await content.createEntry(db, "projects", project("First"));
     await content.updateEntry(db, "projects", created.id, project("Second"), {
       source: "mcp",
+      expectedUpdatedAt: created.updatedAt,
     });
 
     const [kept] = await content.listRevisions(db, {
@@ -155,22 +227,43 @@ describe("revisions", () => {
     expect(await content.getPost(db, created.id)).toMatchObject({
       title: "Gone",
     });
+
+    // Restoring over a newer version replaces it.
+    const current = await content.getPost(db, created.id);
+    await content.updatePost(
+      db,
+      created.id,
+      blogPost({ ...current, title: "Newer" }),
+      {
+        source: "cms",
+        expectedUpdatedAt: current.updatedAt,
+      }
+    );
+    const [older] = await content.listRevisions(db, {
+      type: "post",
+      kind: "blog",
+      id: created.id,
+    });
+    await content.restoreRevision(db, older?.id ?? "", "cms");
+    const restored = await content.getPost(db, created.id);
+    expect(restored.title).toBe("Gone");
     const deletedNow = await content.listDeleted(db);
     expect(deletedNow.some((item) => item.id === kept?.id)).toBe(false);
   });
 
   test("a record keeps its 50 newest earlier versions, and its delete", async () => {
     const created = await content.createEntry(db, "projects", project("v0"));
+    let { updatedAt } = created;
     for (let version = 1; version <= 53; version += 1) {
       // One after another, so each version replaces the one before.
       // oxlint-disable-next-line eslint/no-await-in-loop
-      await content.updateEntry(
+      ({ updatedAt } = await content.updateEntry(
         db,
         "projects",
         created.id,
         project(`v${version}`),
-        { source: "cms" }
-      );
+        { source: "cms", expectedUpdatedAt: updatedAt }
+      ));
     }
     await content.removeEntry(db, "projects", created.id, "cms");
 
@@ -188,6 +281,7 @@ describe("revisions", () => {
     await later();
     await content.updateEntry(db, "projects", created.id, project("B"), {
       source: "cms",
+      expectedUpdatedAt: created.updatedAt,
     });
     await content
       .updateEntry(db, "projects", created.id, project("C"), {
@@ -229,9 +323,7 @@ describe("site changes", () => {
             db,
             draft.id,
             blogPost({ ...draft, title: "New" }),
-            {
-              source: "cms",
-            }
+            { source: "cms", expectedUpdatedAt: draft.updatedAt }
           )
       )
     ).toBe(false);
@@ -254,9 +346,7 @@ describe("site changes", () => {
             db,
             live.id,
             blogPost({ ...live, status: "draft" }),
-            {
-              source: "cms",
-            }
+            { source: "cms", expectedUpdatedAt: live.updatedAt }
           )
       )
     ).toBe(true);
@@ -315,7 +405,7 @@ describe("the site's content", () => {
       "socialLinks",
       hidden.id,
       { ...hidden.data, hidden: true },
-      { source: "cms" }
+      { source: "cms", expectedUpdatedAt: hidden.updatedAt }
     );
 
     const site = await content.siteContent(db);

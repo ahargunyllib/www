@@ -390,7 +390,11 @@ const PostForm = ({ kind, post }: { kind: PostKind; post?: Post }) => {
   const error =
     create.error ?? (conflict ? null : update.error) ?? remove.error;
 
-  const save = (data: PostInput, expectedUpdatedAt: number | undefined) => {
+  /** `expectedUpdatedAt` is the version the edit started from, undefined for a new post. */
+  const save = (
+    data: PostInput,
+    expectedUpdatedAt: number | null | undefined
+  ) => {
     const version = form.startSave();
     if (id === undefined) {
       create.mutate(data, {
@@ -407,7 +411,7 @@ const PostForm = ({ kind, post }: { kind: PostKind; post?: Post }) => {
       return;
     }
     update.mutate(
-      { id, post: data, expectedUpdatedAt },
+      { id, post: data, expectedUpdatedAt: expectedUpdatedAt ?? null },
       {
         onSuccess: () => {
           form.markSaved(version);
@@ -416,7 +420,7 @@ const PostForm = ({ kind, post }: { kind: PostKind; post?: Post }) => {
     );
   };
 
-  const submit = (expectedUpdatedAt: number | undefined) => {
+  const submit = (expectedUpdatedAt: number | null | undefined) => {
     if (form.validate() !== null) {
       // validate() just passed with PostInput, so this does too.
       save(PostInput.parse(form.values), expectedUpdatedAt);
@@ -521,7 +525,8 @@ const PostForm = ({ kind, post }: { kind: PostKind; post?: Post }) => {
                 void loadNewer();
               }}
               onOverwrite={() => {
-                submit(conflict.changedAt ?? undefined);
+                // Saves over the version the conflict reported, and fails again if it changed since.
+                submit(conflict.changedAt);
               }}
             />
           )}
