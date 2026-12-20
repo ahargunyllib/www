@@ -4,6 +4,7 @@ import { ORPCError } from "@orpc/server";
 import {
   CollectionKey,
   collections,
+  ExpectedUpdatedAt,
   PostInput,
   PostKind,
   postKinds,
@@ -31,11 +32,11 @@ export interface McpContext {
 
 const INSTRUCTIONS = `This server edits the content of ahargunyllib.dev, a personal website: the profile, the services page, ordered collections (experience, projects, and more), and Markdown posts (blog posts, competitive programming solutions, and CTF writeups).
 
-Call get_content_model first: it lists every section and the JSON Schema its records must fit. Saving a record replaces it whole, so read it, change what you need, and send all of its fields back. Pass the updatedAt you read as expectedUpdatedAt: if the record changed since, the save fails instead of overwriting someone else's edit, and you can read it again.
+Call get_content_model first: it lists every section and the JSON Schema its records must fit. Saving a record replaces it whole, so read it, change what you need, and send all of its fields back. Every save needs the updatedAt you read, as expectedUpdatedAt (null for a singleton never saved): if the record changed since, the save fails instead of overwriting someone else's edit. Read it again, and ask the user before overwriting their newer edit.
 
 Every edit and delete keeps the version it replaced. list_revisions shows a record's earlier versions, list_deleted shows deleted records, and restore_revision puts either back.
 
-A post with status "scheduled" and a publishAt time goes live on its own at that time, and the site rebuilds then.
+A post with status "scheduled" and a publishAt time goes live on its own at that time, and the site rebuilds then. If that rebuild can't start, get_publish_status shows why in scheduledFailure, and it's retried every 5 minutes.
 
 Edits are saved right away but don't reach the live site until it's rebuilt. Call publish_site when the user wants the changes live, and only then. It checks the content first and refuses, listing the problems, if the site wouldn't build; check_content runs the same check on its own.`;
 
@@ -119,15 +120,6 @@ const contentModel = () => ({
     schema: schemaOf(PostInput),
   },
 });
-
-const ExpectedUpdatedAt = z
-  .number()
-  .int()
-  .nullable()
-  .optional()
-  .describe(
-    "The updatedAt you read (null for a singleton never saved). The save fails if the record changed since."
-  );
 
 const Data = z
   .record(z.string(), z.unknown())
@@ -524,7 +516,7 @@ export const createMcpServer = (context: McpContext) => {
     {
       title: "Get publish status",
       description:
-        "Lists what changed since the last site build that went live, the recent builds, and the scheduled posts.",
+        "Lists what changed since the last site build that went live, the recent builds, and the scheduled posts. scheduledFailure is set when scheduled posts went live but the site couldn't rebuild: it says why and which posts aren't on the site yet.",
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     async () =>

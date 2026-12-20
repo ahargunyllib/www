@@ -4,6 +4,7 @@ import type {
   DeployRun,
   PostSummary,
   PublishStatus,
+  ScheduledPublishFailure,
   SiteChange,
 } from "@www/contracts";
 import { postKinds } from "@www/contracts";
@@ -195,6 +196,52 @@ const Scheduled = ({
   </section>
 );
 
+const postsLabel = (count: number) =>
+  count === 1 ? "1 scheduled post" : `${count} scheduled posts`;
+
+/** Scheduled posts that went live in the CMS while the site couldn't rebuild. */
+const NotLive = ({
+  failure,
+  onNavigate,
+}: {
+  failure: ScheduledPublishFailure;
+  onNavigate: () => void;
+}) => (
+  <section className="flex flex-col gap-1">
+    <SectionLabel className="text-destructive">
+      Scheduled, but not on the site
+    </SectionLabel>
+    <p className="text-muted-foreground py-2 text-sm">
+      These went live in the CMS, but the site couldn’t rebuild{" "}
+      {timeAgo(failure.at)}: {failure.message}. It tries again every 5 minutes,
+      and publishing clears this.
+    </p>
+    {failure.posts.length > 0 && (
+      <ul className="divide-y">
+        {failure.posts.map((post) => (
+          <Row
+            key={post.id}
+            meta={
+              post.publishAt === undefined
+                ? "Published"
+                : `Due ${timeAgo(post.publishAt)}`
+            }
+          >
+            {postKinds[post.kind].label} ·{" "}
+            <RecordLink
+              record={{ type: "post", kind: post.kind, id: post.id }}
+              className={linkClass}
+              onClick={onNavigate}
+            >
+              {post.title}
+            </RecordLink>
+          </Row>
+        ))}
+      </ul>
+    )}
+  </section>
+);
+
 const summary = (
   problems: ContentProblem[],
   status: PublishStatus,
@@ -204,6 +251,9 @@ const summary = (
     return problems.length === 1
       ? "1 problem to fix"
       : `${problems.length} problems to fix`;
+  }
+  if (status.scheduledFailure) {
+    return `${postsLabel(status.scheduledFailure.posts.length)} not live`;
   }
   if (!pending) {
     return "Site is up to date";
@@ -227,7 +277,7 @@ const StatusLine = ({
   pending: boolean;
   onClick: () => void;
 }) => {
-  const broken = problems.length > 0;
+  const broken = problems.length > 0 || status.scheduledFailure !== null;
   let dot = "bg-success";
   if (broken) {
     dot = "bg-destructive";
@@ -275,6 +325,9 @@ const ReviewDialog = ({
         </DialogDescription>
       </DialogHeader>
       <div className="flex flex-col gap-6">
+        {status.scheduledFailure && (
+          <NotLive failure={status.scheduledFailure} onNavigate={onNavigate} />
+        )}
         {problems.length > 0 && (
           <Problems problems={problems} onNavigate={onNavigate} />
         )}

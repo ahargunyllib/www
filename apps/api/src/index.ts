@@ -136,8 +136,8 @@ app.get("/", (c) => c.text("OK"));
 const publishScheduled = async () => {
   try {
     const published = await publishDue(db, publishSettings);
-    if (published > 0) {
-      console.log(`Published ${published} scheduled post(s)`);
+    if (published.length > 0) {
+      console.log(`Published ${published.length} scheduled post(s)`);
     }
   } catch (error) {
     console.error("Publishing scheduled posts failed", error);

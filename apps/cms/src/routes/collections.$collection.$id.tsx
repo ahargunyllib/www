@@ -165,7 +165,8 @@ const EntryForm = ({
       ? initial[titleField]
       : `New ${label.toLowerCase()} entry`;
 
-  const submit = (expectedUpdatedAt: number | undefined) => {
+  /** `expectedUpdatedAt` is the version the edit started from, undefined for a new entry. */
+  const submit = (expectedUpdatedAt: number | null | undefined) => {
     const data = form.validate();
     if (!data) {
       return;
@@ -185,7 +186,10 @@ const EntryForm = ({
         }
       );
     } else {
-      update.mutate({ collection, id, data, expectedUpdatedAt }, { onSuccess });
+      update.mutate(
+        { collection, id, data, expectedUpdatedAt: expectedUpdatedAt ?? null },
+        { onSuccess }
+      );
     }
   };
 
@@ -264,7 +268,8 @@ const EntryForm = ({
               void loadNewer();
             }}
             onOverwrite={() => {
-              submit(conflict.changedAt ?? undefined);
+              // Saves over the version the conflict reported, and fails again if it changed since.
+              submit(conflict.changedAt);
             }}
           />
         )}

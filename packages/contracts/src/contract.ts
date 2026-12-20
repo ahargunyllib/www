@@ -15,13 +15,19 @@ import {
 const Timestamp = z.number().int();
 
 /**
- * The `updatedAt` an edit started from. A save that sends it fails with CONFLICT when the record
- * changed since, instead of overwriting the newer version. Null for a singleton never saved.
+ * The `updatedAt` an edit started from. Every save sends it, and fails with CONFLICT when the
+ * record changed since instead of overwriting the newer version. Null for a singleton never
+ * saved. To overwrite on purpose, send the newer `changedAt` the CONFLICT reported.
  */
-const ExpectedUpdatedAt = Timestamp.nullable()
-  .optional()
+export const ExpectedUpdatedAt = z
+  .number({
+    error:
+      "Read the record first and pass its updatedAt as expectedUpdatedAt (null for a singleton never saved)",
+  })
+  .int()
+  .nullable()
   .describe(
-    "The updatedAt you read. When given, the save fails if the record changed since."
+    "The updatedAt you read (null for a singleton never saved). The save fails if the record changed since."
   );
 
 /** The data of a CONFLICT error from a save whose record changed since the edit began. */
@@ -135,18 +141,6 @@ export const SiteChange = z.object({
 });
 export type SiteChange = z.infer<typeof SiteChange>;
 
-export const PublishStatus = z.object({
-  /** False until the api has a GitHub token, so the CMS can explain why Publish is off. */
-  configured: z.boolean(),
-  contentChangedAt: Timestamp.nullable(),
-  runs: z.array(DeployRun),
-  /** What changed since the last build that went live. Null when there hasn't been one. */
-  changes: z.array(SiteChange).nullable(),
-  /** Posts waiting for their time, soonest first. */
-  scheduled: z.array(PostSummary),
-});
-export type PublishStatus = z.infer<typeof PublishStatus>;
-
 /** A record that would fail the site build. */
 export const ContentProblem = z.object({
   section: z.string(),
@@ -163,6 +157,35 @@ export type ContentProblem = z.infer<typeof ContentProblem>;
 
 /** The data of the PRECONDITION_FAILED error a publish of broken content fails with. */
 export const ProblemsData = z.object({ problems: z.array(ContentProblem) });
+
+/**
+ * Scheduled posts that went live in the CMS while the site couldn't rebuild, so they aren't on
+ * the site yet. The scheduler retries every 5 minutes, and any publish that starts clears it.
+ */
+export const ScheduledPublishFailure = z.object({
+  /** When the last attempt failed. */
+  at: Timestamp,
+  /** Why: GitHub's error, or that the content wouldn't build. */
+  message: z.string(),
+  /** The content problems, when that was the reason. */
+  problems: z.array(ContentProblem),
+  posts: z.array(PostSummary),
+});
+export type ScheduledPublishFailure = z.infer<typeof ScheduledPublishFailure>;
+
+export const PublishStatus = z.object({
+  /** False until the api has a GitHub token, so the CMS can explain why Publish is off. */
+  configured: z.boolean(),
+  contentChangedAt: Timestamp.nullable(),
+  runs: z.array(DeployRun),
+  /** What changed since the last build that went live. Null when there hasn't been one. */
+  changes: z.array(SiteChange).nullable(),
+  /** Posts waiting for their time, soonest first. */
+  scheduled: z.array(PostSummary),
+  /** Set while scheduled posts are published in the CMS but the site couldn't rebuild. */
+  scheduledFailure: ScheduledPublishFailure.nullable(),
+});
+export type PublishStatus = z.infer<typeof PublishStatus>;
 
 /** An agent (an MCP client) the signed-in admin allowed to work on the site. */
 export const Agent = z.object({

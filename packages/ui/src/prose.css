@@ -100,6 +100,44 @@
   height: auto;
 }
 
+/*
+ * A wide table scrolls on its own instead of widening the page. display: block
+ * makes the table its own scroll box, so the site and the CMS preview need no
+ * wrapper element. The cell min-width keeps columns
+ * readable on a phone: the table scrolls before a column shrinks to one word.
+ */
+.prose table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  margin-bottom: var(--space-2);
+  border-collapse: collapse;
+  color: var(--color-text-secondary);
+}
+
+.prose th,
+.prose td {
+  min-width: 8rem;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.prose th {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+/* Browsers center th. Start-align headers unless the Markdown sets the column's alignment. */
+.prose th:not([align]) {
+  text-align: start;
+}
+
+.prose th:first-child,
+.prose td:first-child {
+  padding-left: 0;
+}
+
 .prose hr {
   border: none;
   border-top: 1px solid var(--color-border);

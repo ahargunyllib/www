@@ -19,6 +19,11 @@
   overflow-x: auto;
 }
 
+/* Tiptap's wrapper scrolls the table, so the table stays a real table here. */
+.ProseMirror table {
+  display: table;
+}
+
 .ProseMirror table .selectedCell::after {
   content: "";
   position: absolute;

@@ -17,7 +17,7 @@ Every write goes through `apps/api/src/content.ts`, which the oRPC router and MC
 - **Revisions**: each update and delete saves the record's previous version in the `revision` table, in the same batch as the write. That table backs History, Recently deleted, and the "not live yet" list, so a write that skips it disappears from all three.
 - **Conflicts**: saves take `expectedUpdatedAt` and fail with `CONFLICT` when the record changed after the editor opened it. Changes that aren't edits, such as reordering, keep `updatedAt` as it was.
 - **Site changes**: call `touch()` only when the change affects the built site. Saving a draft post doesn't, so it doesn't mark the site as behind.
-- **Publishing**: `publish.trigger` runs `checkContent` first and refuses if any record would fail the build.
+- **Publishing**: `publish.trigger` runs `checkContent` first and refuses if any record would fail the build. It starts `deploy.yml` with target `site`, which deploys only `apps/web` (`pnpm run deploy:site`); a push to `main` deploys everything.
 
 ## Design tokens
 
@@ -28,6 +28,8 @@ Add a shadcn component from `packages/ui` with `pnpm dlx shadcn@latest add <name
 ## Database
 
 Schema: `apps/api/src/db/schema.ts`. After changing it, run `vp run db:generate` and commit the new folder in `apps/api/migrations`. Alchemy applies migrations on `dev` and `deploy`.
+
+The api's tests (`apps/api/src/*.test.ts`) run against a real D1: `createTestDb` in `apps/api/src/test/d1.ts` starts Miniflare in memory and applies every migration, seed included. Test a new write rule there, not with mocks.
 
 ## Sign-in
 
@@ -42,3 +44,17 @@ The CMS's Agents page lists the clients the admin allowed and disconnects them t
 ## Domains
 
 `api.ahargunyllib.dev` and `cdn.ahargunyllib.dev` belong to another project (home), which is why the api is `www-api`. Domains attach only when `ALCHEMY_STAGE=prod`, which the `deploy` script sets.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in this repo's GitHub Issues (`ahargunyllib/www`), managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root, created as needed. See `docs/agents/domain.md`.

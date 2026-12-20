@@ -2,6 +2,7 @@ import { ORPCError } from "@orpc/server";
 import {
   CollectionKey,
   collections,
+  ContentProblem as ContentProblemSchema,
   fieldTitle,
   PostInput,
   PostKind,
@@ -19,6 +20,7 @@ import type {
   PostSummary,
   RecordRef,
   Revision,
+  ScheduledPublishFailure,
   SiteChange,
   SiteContent,
 } from "@www/contracts";
@@ -36,20 +38,22 @@ import {
   sql,
 } from "drizzle-orm";
 import { nanoid } from "nanoid";
-import type * as z from "zod";
+import * as z from "zod";
 
 import type { Database } from "./db/index.ts";
 import { entry, post, revision, setting, singleton } from "./db/schema.ts";
 
 const CONTENT_CHANGED_AT = "content_changed_at";
 const ORDER_CHANGED_AT = "order_changed_at:";
+const SCHEDULED_FAILURE = "scheduled_publish_failure";
 /** Earlier versions kept per record. Deletes are always kept, so they can be restored. */
 const REVISIONS_KEPT = 50;
 
-/** Who is making a change, and the `updatedAt` their edit started from, if they sent one. */
+/** Who is making a change, and the `updatedAt` their edit started from. */
 export interface Edit {
   source: ChangeSource;
-  expectedUpdatedAt?: number | null | undefined;
+  /** Null for a singleton never saved. */
+  expectedUpdatedAt: number | null;
 }
 
 /** Validates a record, and turns a failure into a 400 the CMS can show next to each field. */
@@ -106,13 +110,10 @@ const changedSince = (changedAt: number | null) =>
     data: { changedAt } satisfies ConflictData,
   });
 
-/** Refuses a save that started from an older version than the one stored. */
+/** Refuses a save that started from another version than the one stored. */
 const checkExpected = (edit: Edit, current: Date | null | undefined) => {
   const currentTime = current?.getTime() ?? null;
-  if (
-    edit.expectedUpdatedAt !== undefined &&
-    edit.expectedUpdatedAt !== currentTime
-  ) {
+  if (edit.expectedUpdatedAt !== currentTime) {
     throw changedSince(currentTime);
   }
 };
@@ -252,6 +253,12 @@ export const getSingleton = async (db: Database, key: SingletonKey) => {
   };
 };
 
+/** The CONFLICT for a singleton save that lost a race, with the version that won. */
+const singletonChangedSince = async (db: Database, key: SingletonKey) => {
+  const { updatedAt } = await getSingleton(db, key);
+  return changedSince(updatedAt);
+};
+
 export const saveSingleton = async (
   db: Database,
   key: SingletonKey,
@@ -276,7 +283,7 @@ export const saveSingleton = async (
       touch(db),
     ]);
     if (created.length === 0) {
-      throw changedSince(null);
+      throw await singletonChangedSince(db, key);
     }
     return { updatedAt: updatedAt.getTime() };
   }
@@ -298,7 +305,7 @@ export const saveSingleton = async (
     touch(db),
   ]);
   if (updated.length === 0) {
-    throw changedSince(null);
+    throw await singletonChangedSince(db, key);
   }
   return { updatedAt: updatedAt.getTime() };
 };
@@ -415,7 +422,8 @@ export const updateEntry = async (
   ]);
   const [row] = updated;
   if (!row) {
-    throw changedSince(null);
+    const now = await findEntry(db, collection, id);
+    throw changedSince(now?.updatedAt.getTime() ?? null);
   }
   return toEntry(row);
 };
@@ -702,7 +710,8 @@ export const updatePost = async (
     ]);
     const [row] = updated;
     if (!row) {
-      throw changedSince(null);
+      const now = await findPost(db, id);
+      throw changedSince(now?.updatedAt.getTime() ?? null);
     }
     return toPost(row);
   });
@@ -753,14 +762,17 @@ export const removePost = async (
   ]);
 };
 
-/** Publishes scheduled posts whose time has come. Returns how many it published. */
-export const publishDuePosts = async (db: Database, now = new Date()) => {
+/** Publishes scheduled posts whose time has come. Returns the ids of the posts it published. */
+export const publishDuePosts = async (
+  db: Database,
+  now = new Date()
+): Promise<string[]> => {
   const due = await db
     .select()
     .from(post)
     .where(and(eq(post.status, "scheduled"), lte(post.publishAt, now)));
   if (due.length === 0) {
-    return 0;
+    return [];
   }
   await db.batch([
     touch(db),
@@ -772,7 +784,77 @@ export const publishDuePosts = async (db: Database, now = new Date()) => {
         .where(eq(post.id, row.id)),
     ]),
   ]);
-  return due.length;
+  return due.map((row) => row.id);
+};
+
+/** What `ScheduledPublishFailure` keeps in the setting table: post ids, not summaries. */
+const StoredScheduledFailure = z.object({
+  at: z.number(),
+  message: z.string(),
+  problems: z.array(ContentProblemSchema),
+  postIds: z.array(z.string()),
+});
+type StoredScheduledFailure = z.infer<typeof StoredScheduledFailure>;
+
+const readScheduledFailure = async (
+  db: Database
+): Promise<StoredScheduledFailure | null> => {
+  const [row] = await db
+    .select()
+    .from(setting)
+    .where(eq(setting.key, SCHEDULED_FAILURE));
+  return row ? StoredScheduledFailure.parse(JSON.parse(row.value)) : null;
+};
+
+/** True while scheduled posts are waiting for a rebuild that failed. */
+export const hasScheduledFailure = async (db: Database) =>
+  (await readScheduledFailure(db)) !== null;
+
+/**
+ * Records that the site couldn't rebuild after these scheduled posts went live. Posts from an
+ * earlier failure that hasn't cleared stay on the list.
+ */
+export const recordScheduledFailure = async (
+  db: Database,
+  failure: { message: string; problems: ContentProblem[]; postIds: string[] }
+) => {
+  const earlier = await readScheduledFailure(db);
+  const stored: StoredScheduledFailure = {
+    at: Date.now(),
+    message: failure.message,
+    problems: failure.problems,
+    postIds: [...new Set([...(earlier?.postIds ?? []), ...failure.postIds])],
+  };
+  await upsertSetting(db, SCHEDULED_FAILURE, JSON.stringify(stored));
+};
+
+/** Clears the failure once a rebuild starts, since it builds every published post. */
+export const clearScheduledFailure = async (db: Database) => {
+  await db.delete(setting).where(eq(setting.key, SCHEDULED_FAILURE));
+};
+
+/** The failure with its posts as they are now. Posts deleted since are left out. */
+export const scheduledFailure = async (
+  db: Database
+): Promise<ScheduledPublishFailure | null> => {
+  const stored = await readScheduledFailure(db);
+  if (!stored) {
+    return null;
+  }
+  const rows =
+    stored.postIds.length === 0
+      ? []
+      : await db
+          .select(summaryColumns)
+          .from(post)
+          .where(inArray(post.id, stored.postIds))
+          .orderBy(asc(post.publishAt));
+  return {
+    at: stored.at,
+    message: stored.message,
+    problems: stored.problems,
+    posts: rows.map(toSummary),
+  };
 };
 
 // Revisions
@@ -843,13 +925,22 @@ export const restoreRevision = async (
   const ref = refOf(row);
 
   switch (ref.type) {
+    // Restoring replaces whatever is there now, so each save expects the version just read.
     case "singleton": {
-      await saveSingleton(db, ref.key, row.data, { source });
+      const { updatedAt } = await getSingleton(db, ref.key);
+      await saveSingleton(db, ref.key, row.data, {
+        source,
+        expectedUpdatedAt: updatedAt,
+      });
       return ref;
     }
     case "entry": {
-      if (await findEntry(db, ref.collection, ref.id)) {
-        await updateEntry(db, ref.collection, ref.id, row.data, { source });
+      const current = await findEntry(db, ref.collection, ref.id);
+      if (current) {
+        await updateEntry(db, ref.collection, ref.id, row.data, {
+          source,
+          expectedUpdatedAt: current.updatedAt.getTime(),
+        });
         return ref;
       }
       await insertEntry(db, ref.collection, {
@@ -861,8 +952,12 @@ export const restoreRevision = async (
     }
     case "post": {
       const input = validate(PostInput, row.data);
-      if (await findPost(db, ref.id)) {
-        await updatePost(db, ref.id, input, { source });
+      const current = await findPost(db, ref.id);
+      if (current) {
+        await updatePost(db, ref.id, input, {
+          source,
+          expectedUpdatedAt: current.updatedAt.getTime(),
+        });
         return ref;
       }
       await insertPost(db, ref.id, input);
