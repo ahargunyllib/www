@@ -1,16 +1,23 @@
+import { createDragDropManager } from "dnd-core";
 import { GripVertical } from "lucide-react";
 import { useCallback, useRef } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { DndProvider, useDrag, useDrop } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 
+// One manager for every list. Given only a backend, DndProvider keeps its manager in a global
+// that its effect clears, which StrictMode's extra effect run does in development. The list's
+// page then re-renders during a drag, the provider makes a new manager, and the drop never
+// reaches `onDrop`, so the new order isn't saved.
+const manager = createDragDropManager(HTML5Backend);
+
 /**
  * Wraps a list whose rows use `useSortable`. It lives here, not at the app's root, so react-dnd
- * loads only with the pages that reorder. Lists on one page share react-dnd's one global
- * manager, so several can be open at once.
+ * loads only with the pages that reorder. Lists share one manager, so several can be open at
+ * once.
  */
 export const SortableList = ({ children }: { children: ReactNode }) => (
-  <DndProvider backend={HTML5Backend}>{children}</DndProvider>
+  <DndProvider manager={manager}>{children}</DndProvider>
 );
 
 interface DragItem {

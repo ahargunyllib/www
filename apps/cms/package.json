@@ -26,6 +26,7 @@
     "@www/contracts": "catalog:",
     "@www/ui": "catalog:",
     "better-auth": "catalog:",
+    "dnd-core": "catalog:",
     "dompurify": "catalog:",
     "lucide-react": "catalog:",
     "marked": "catalog:",
