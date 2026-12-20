@@ -1,4 +1,5 @@
 import { ORPCError } from "@orpc/server";
+import { ProblemsData } from "@www/contracts";
 import type { DeployRun, PublishStatus } from "@www/contracts";
 
 import * as content from "./content.ts";
@@ -95,11 +96,13 @@ export const publishStatus = async (
   db: Database,
   settings: PublishSettings
 ): Promise<PublishStatus> => {
-  const [contentChangedAt, runs, scheduled] = await Promise.all([
-    content.contentChangedAt(db),
-    recentRuns(settings),
-    content.listScheduled(db),
-  ]);
+  const [contentChangedAt, runs, scheduled, scheduledFailure] =
+    await Promise.all([
+      content.contentChangedAt(db),
+      recentRuns(settings),
+      content.listScheduled(db),
+      content.scheduledFailure(db),
+    ]);
   const since = lastLiveAt(runs);
   return {
     configured: isConfigured(settings),
@@ -107,6 +110,7 @@ export const publishStatus = async (
     runs,
     changes: since === null ? null : await content.changesSince(db, since),
     scheduled,
+    scheduledFailure,
   };
 };
 
@@ -120,13 +124,44 @@ export const publishSite = async (db: Database, settings: PublishSettings) => {
     });
   }
   await triggerDeploy(settings);
+  await content.clearScheduledFailure(db);
 };
 
-/** Publishes scheduled posts whose time has come, and rebuilds the site if any did. */
+/** Why a rebuild didn't start, in the words the CMS shows. */
+const describeFailure = (error: unknown) => {
+  if (error instanceof ORPCError) {
+    const data = ProblemsData.safeParse(error.data);
+    return {
+      message: error.message,
+      problems: data.success ? data.data.problems : [],
+    };
+  }
+  return {
+    message: error instanceof Error ? error.message : String(error),
+    problems: [],
+  };
+};
+
+/**
+ * Publishes scheduled posts whose time has come, and rebuilds the site if any did. When the
+ * rebuild can't start, it records why for the CMS and tries again on the next run.
+ */
 export const publishDue = async (db: Database, settings: PublishSettings) => {
   const published = await content.publishDuePosts(db);
-  if (published > 0 && isConfigured(settings)) {
+  if (!isConfigured(settings)) {
+    return published;
+  }
+  if (published.length === 0 && !(await content.hasScheduledFailure(db))) {
+    return published;
+  }
+  try {
     await publishSite(db, settings);
+  } catch (error) {
+    await content.recordScheduledFailure(db, {
+      ...describeFailure(error),
+      postIds: published,
+    });
+    throw error;
   }
   return published;
 };
