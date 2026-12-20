@@ -107,6 +107,11 @@ export default Alchemy.Stack(
 
     // The build reads published content from the api, so it runs on every deploy: a Publish in
     // the CMS changes the content without changing any file here.
+    //
+    // Publish deploys only this resource (`deploy:site`, `--include Web`), and Alchemy includes
+    // whatever it depends on. Reading the api's URL from `api.urls` makes the api one of those,
+    // so in prod SITE_API_URL, when set, gives the URL instead and the site stands alone.
+    const siteApiUrl = isProd ? process.env.SITE_API_URL : undefined;
     const web = yield* Cloudflare.Website.StaticSite("Web", {
       command: "pnpm build",
       cwd: "./apps/web",
@@ -120,17 +125,21 @@ export default Alchemy.Stack(
         // workers.dev, not the custom domain: Bot Fight Mode on ahargunyllib.dev answers 403 to
         // GitHub's runners, and the build only reads public content, so it needs no cookie.
         // Under `alchemy dev` there's no workers.dev URL, so it falls back to localhost.
-        API_URL: api.urls.pipe(
-          Output.map((urls: string[]) => {
-            const url =
-              urls.find((candidate) => candidate.endsWith(".workers.dev")) ??
-              urls[0];
-            if (url === undefined) {
-              throw new Error("The api has no URL for the site build");
-            }
-            return url;
-          })
-        ),
+        API_URL:
+          siteApiUrl !== undefined && siteApiUrl !== ""
+            ? siteApiUrl
+            : api.urls.pipe(
+                Output.map((urls: string[]) => {
+                  const url =
+                    urls.find((candidate) =>
+                      candidate.endsWith(".workers.dev")
+                    ) ?? urls[0];
+                  if (url === undefined) {
+                    throw new Error("The api has no URL for the site build");
+                  }
+                  return url;
+                })
+              ),
       },
       dev: {
         command: "pnpm dev",
