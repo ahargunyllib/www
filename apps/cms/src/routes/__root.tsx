@@ -12,15 +12,19 @@ import {
 } from "@www/ui/components/sidebar";
 import { Toaster } from "@www/ui/components/sonner";
 import { TooltipProvider } from "@www/ui/components/tooltip";
-import { useCallback, useState } from "react";
-import { DndProvider } from "react-dnd";
-import { HTML5Backend } from "react-dnd-html5-backend";
+import { lazy, Suspense, useCallback, useState } from "react";
 
 import { AppSidebar, Brand } from "@/components/app-sidebar";
-import { CommandMenu, useCommandMenuShortcut } from "@/components/command-menu";
 import { Notice } from "@/components/notice";
 import { PageHeader } from "@/components/page-header";
 import { authClient } from "@/lib/auth";
+import { useCommandMenuShortcut } from "@/lib/command-menu-shortcut";
+
+// cmdk and the menu's dialog load the first time it opens, not with every page.
+const CommandMenu = lazy(async () => {
+  const module = await import("@/components/command-menu");
+  return { default: module.CommandMenu };
+});
 
 const Root = () => {
   const session = authClient.useSession();
@@ -43,13 +47,22 @@ const Root = () => {
 
 const App = ({ email }: { email: string }) => {
   const [searchOpen, setSearchOpen] = useState(false);
+  // Stays mounted after the first open, so closing it animates.
+  const [searchUsed, setSearchUsed] = useState(false);
+  const openSearch = useCallback((open: boolean) => {
+    setSearchOpen(open);
+    if (open) {
+      setSearchUsed(true);
+    }
+  }, []);
   const toggleSearch = useCallback(() => {
     setSearchOpen((open) => !open);
+    setSearchUsed(true);
   }, []);
   useCommandMenuShortcut(toggleSearch);
 
   return (
-    <DndProvider backend={HTML5Backend}>
+    <>
       <SidebarProvider>
         <a
           href="#main"
@@ -60,7 +73,7 @@ const App = ({ email }: { email: string }) => {
         <AppSidebar
           email={email}
           onSearch={() => {
-            setSearchOpen(true);
+            openSearch(true);
           }}
         />
         <SidebarInset id="main" className="min-w-0">
@@ -73,8 +86,12 @@ const App = ({ email }: { email: string }) => {
           </div>
         </SidebarInset>
       </SidebarProvider>
-      <CommandMenu open={searchOpen} onOpenChange={setSearchOpen} />
-    </DndProvider>
+      {searchUsed && (
+        <Suspense>
+          <CommandMenu open={searchOpen} onOpenChange={openSearch} />
+        </Suspense>
+      )}
+    </>
   );
 };
 

@@ -25,7 +25,7 @@ import type * as z from "zod";
 
 import type { FieldIssues } from "@/lib/api";
 
-import { DragHandle, useSortable } from "./sortable";
+import { DragHandle, SortableList, useSortable } from "./sortable";
 
 // Tiptap is most of the editor's weight; load it only on pages with a Markdown field.
 const RichTextEditor = lazy(async () => {
@@ -477,32 +477,34 @@ const ListInput = ({
 
   return (
     <div ref={list} className="flex flex-col gap-2">
-      {items.map((item, index) => {
-        const key = rowKeys[index] ?? String(index);
-        return (
-          <ListRow
-            key={key}
-            rowKey={key}
-            index={index}
-            count={items.length}
-            id={id}
-            label={label}
-            item={item}
-            onMove={move}
-            onChange={(next) => {
-              onChange(
-                items.map((current, i) => (i === index ? next : current))
-              );
-            }}
-            onEnter={() => {
-              insertAfter(index);
-            }}
-            onRemove={() => {
-              remove(index);
-            }}
-          />
-        );
-      })}
+      <SortableList>
+        {items.map((item, index) => {
+          const key = rowKeys[index] ?? String(index);
+          return (
+            <ListRow
+              key={key}
+              rowKey={key}
+              index={index}
+              count={items.length}
+              id={id}
+              label={label}
+              item={item}
+              onMove={move}
+              onChange={(next) => {
+                onChange(
+                  items.map((current, i) => (i === index ? next : current))
+                );
+              }}
+              onEnter={() => {
+                insertAfter(index);
+              }}
+              onRemove={() => {
+                remove(index);
+              }}
+            />
+          );
+        })}
+      </SortableList>
       <Button
         variant="ghost"
         className="text-muted-foreground self-start"

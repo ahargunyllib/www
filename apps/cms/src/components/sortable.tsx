@@ -1,7 +1,17 @@
 import { GripVertical } from "lucide-react";
 import { useCallback, useRef } from "react";
-import type { KeyboardEvent } from "react";
-import { useDrag, useDrop } from "react-dnd";
+import type { KeyboardEvent, ReactNode } from "react";
+import { DndProvider, useDrag, useDrop } from "react-dnd";
+import { HTML5Backend } from "react-dnd-html5-backend";
+
+/**
+ * Wraps a list whose rows use `useSortable`. It lives here, not at the app's root, so react-dnd
+ * loads only with the pages that reorder. Lists on one page share react-dnd's one global
+ * manager, so several can be open at once.
+ */
+export const SortableList = ({ children }: { children: ReactNode }) => (
+  <DndProvider backend={HTML5Backend}>{children}</DndProvider>
+);
 
 interface DragItem {
   index: number;
