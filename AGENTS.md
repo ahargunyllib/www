@@ -29,6 +29,8 @@ Add a shadcn component from `packages/ui` with `pnpm dlx shadcn@latest add <name
 
 Schema: `apps/api/src/db/schema.ts`. After changing it, run `vp run db:generate` and commit the new folder in `apps/api/migrations`. Alchemy applies migrations on `dev` and `deploy`.
 
+The api's tests (`apps/api/src/*.test.ts`) run against a real D1: `createTestDb` in `apps/api/src/test/d1.ts` starts Miniflare in memory and applies every migration, seed included. Test a new write rule there, not with mocks.
+
 ## Sign-in
 
 GitHub only, limited to `ADMIN_EMAILS`, checked when a user or session is created (`apps/api/src/auth.ts`). Any session is an admin. To try the CMS locally without a GitHub OAuth app, insert a `user` and `session` row into the local D1 file under `.alchemy/local/d1/` and set the cookie `better-auth.session_token=<token>.<base64 HMAC-SHA256 of the token keyed by BETTER_AUTH_SECRET>` (URL-encoded).

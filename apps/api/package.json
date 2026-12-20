@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "db:generate": "drizzle-kit generate",
+    "test": "vp test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -23,6 +24,7 @@
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",
     "drizzle-kit": "catalog:",
+    "miniflare": "catalog:",
     "typescript": "catalog:"
   }
 }
