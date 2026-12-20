@@ -1,6 +1,10 @@
 // @ts-check
+import { satteri } from "@astrojs/markdown-satteri";
 import sitemap from "@astrojs/sitemap";
 import { defineConfig } from "astro/config";
+
+import { getContent } from "./src/lib/content.ts";
+import { imageSizesPlugin } from "./src/lib/image-sizes.ts";
 
 // Pages that are reachable by direct link only (also marked noindex)
 const hiddenPages = ["/services"];
@@ -13,6 +17,17 @@ export default defineConfig({
   // Canonical URLs on every page have no trailing slash.
   trailingSlash: "never",
   build: { format: "file" },
+  // Posts are rendered from Markdown at build time; images from the CMS get their stored size.
+  markdown: {
+    processor: satteri({
+      hastPlugins: [
+        imageSizesPlugin(async () => {
+          const { imageSizes } = await getContent();
+          return imageSizes;
+        }),
+      ],
+    }),
+  },
   integrations: [
     sitemap({
       filter: (page) =>

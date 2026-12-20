@@ -1,11 +1,14 @@
 ---
-import type { Project } from "@www/contracts";
+import type { ImageSizes, Project } from "@www/contracts";
+
+import { sizeOf } from "@/lib/image-sizes";
 
 interface Props {
   items: Project[];
+  imageSizes: ImageSizes;
 }
 
-const { items } = Astro.props;
+const { items, imageSizes } = Astro.props;
 
 // Projects ticked Featured in the CMS lead. Until any is, the first three do.
 const FALLBACK_FEATURED_COUNT = 3;
@@ -26,8 +29,7 @@ const more = items.filter((project, index) => !isFeatured(project, index));
               class="project-image"
               src={project.image}
               alt={`Screenshot of ${project.name}`}
-              width="1280"
-              height="800"
+              {...sizeOf(imageSizes, project.image)}
               loading="lazy"
               decoding="async"
             >

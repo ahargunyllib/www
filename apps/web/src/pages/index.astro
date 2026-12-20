@@ -29,7 +29,7 @@ const hasActivity = hasPosts(content, "solution") || hasPosts(content, "writeup"
 
   {projects.length > 0 && (
     <Section id="projects" title="Projects">
-      <Projects items={projects}/>
+      <Projects items={projects} imageSizes={content.imageSizes}/>
     </Section>
   )}
 

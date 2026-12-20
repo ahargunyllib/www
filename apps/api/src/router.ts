@@ -31,9 +31,13 @@ const CMS = { source: "cms" } as const;
 
 export const router = base.router({
   site: {
-    content: base.site.content.handler(
-      async ({ context }) => await content.siteContent(context.db)
-    ),
+    content: base.site.content.handler(async ({ context }) => {
+      const [site, imageSizes] = await Promise.all([
+        content.siteContent(context.db),
+        media.imageSizes(context.db),
+      ]);
+      return { ...site, imageSizes };
+    }),
   },
   singletons: {
     get: admin.singletons.get.handler(

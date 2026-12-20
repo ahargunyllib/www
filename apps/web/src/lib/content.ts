@@ -1,16 +1,16 @@
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { ContractRouterClient } from "@orpc/contract";
-import type { Contract, PublishedPost, SiteContent } from "@www/contracts";
+import type { Contract, PublishedPost, SiteBuild } from "@www/contracts";
 
 // The site is static: every page reads its content from the api once, at build time.
 // Alchemy sets API_URL for `vp run dev` and for deploys.
 
 const apiUrl = process.env.API_URL;
 
-let content: Promise<SiteContent> | undefined;
+let content: Promise<SiteBuild> | undefined;
 
-export const getContent = async (): Promise<SiteContent> => {
+export const getContent = async (): Promise<SiteBuild> => {
   if (apiUrl === undefined || apiUrl === "") {
     throw new Error(
       "API_URL is not set. Run the site through Alchemy (`vp run dev` at the repo root)."
