@@ -49,10 +49,11 @@ const SCHEDULED_FAILURE = "scheduled_publish_failure";
 /** Earlier versions kept per record. Deletes are always kept, so they can be restored. */
 const REVISIONS_KEPT = 50;
 
-/** Who is making a change, and the `updatedAt` their edit started from, if they sent one. */
+/** Who is making a change, and the `updatedAt` their edit started from. */
 export interface Edit {
   source: ChangeSource;
-  expectedUpdatedAt?: number | null | undefined;
+  /** Null for a singleton never saved. */
+  expectedUpdatedAt: number | null;
 }
 
 /** Validates a record, and turns a failure into a 400 the CMS can show next to each field. */
@@ -109,13 +110,10 @@ const changedSince = (changedAt: number | null) =>
     data: { changedAt } satisfies ConflictData,
   });
 
-/** Refuses a save that started from an older version than the one stored. */
+/** Refuses a save that started from another version than the one stored. */
 const checkExpected = (edit: Edit, current: Date | null | undefined) => {
   const currentTime = current?.getTime() ?? null;
-  if (
-    edit.expectedUpdatedAt !== undefined &&
-    edit.expectedUpdatedAt !== currentTime
-  ) {
+  if (edit.expectedUpdatedAt !== currentTime) {
     throw changedSince(currentTime);
   }
 };
@@ -255,6 +253,12 @@ export const getSingleton = async (db: Database, key: SingletonKey) => {
   };
 };
 
+/** The CONFLICT for a singleton save that lost a race, with the version that won. */
+const singletonChangedSince = async (db: Database, key: SingletonKey) => {
+  const { updatedAt } = await getSingleton(db, key);
+  return changedSince(updatedAt);
+};
+
 export const saveSingleton = async (
   db: Database,
   key: SingletonKey,
@@ -279,7 +283,7 @@ export const saveSingleton = async (
       touch(db),
     ]);
     if (created.length === 0) {
-      throw changedSince(null);
+      throw await singletonChangedSince(db, key);
     }
     return { updatedAt: updatedAt.getTime() };
   }
@@ -301,7 +305,7 @@ export const saveSingleton = async (
     touch(db),
   ]);
   if (updated.length === 0) {
-    throw changedSince(null);
+    throw await singletonChangedSince(db, key);
   }
   return { updatedAt: updatedAt.getTime() };
 };
@@ -418,7 +422,8 @@ export const updateEntry = async (
   ]);
   const [row] = updated;
   if (!row) {
-    throw changedSince(null);
+    const now = await findEntry(db, collection, id);
+    throw changedSince(now?.updatedAt.getTime() ?? null);
   }
   return toEntry(row);
 };
@@ -705,7 +710,8 @@ export const updatePost = async (
     ]);
     const [row] = updated;
     if (!row) {
-      throw changedSince(null);
+      const now = await findPost(db, id);
+      throw changedSince(now?.updatedAt.getTime() ?? null);
     }
     return toPost(row);
   });
@@ -919,13 +925,22 @@ export const restoreRevision = async (
   const ref = refOf(row);
 
   switch (ref.type) {
+    // Restoring replaces whatever is there now, so each save expects the version just read.
     case "singleton": {
-      await saveSingleton(db, ref.key, row.data, { source });
+      const { updatedAt } = await getSingleton(db, ref.key);
+      await saveSingleton(db, ref.key, row.data, {
+        source,
+        expectedUpdatedAt: updatedAt,
+      });
       return ref;
     }
     case "entry": {
-      if (await findEntry(db, ref.collection, ref.id)) {
-        await updateEntry(db, ref.collection, ref.id, row.data, { source });
+      const current = await findEntry(db, ref.collection, ref.id);
+      if (current) {
+        await updateEntry(db, ref.collection, ref.id, row.data, {
+          source,
+          expectedUpdatedAt: current.updatedAt.getTime(),
+        });
         return ref;
       }
       await insertEntry(db, ref.collection, {
@@ -937,8 +952,12 @@ export const restoreRevision = async (
     }
     case "post": {
       const input = validate(PostInput, row.data);
-      if (await findPost(db, ref.id)) {
-        await updatePost(db, ref.id, input, { source });
+      const current = await findPost(db, ref.id);
+      if (current) {
+        await updatePost(db, ref.id, input, {
+          source,
+          expectedUpdatedAt: current.updatedAt.getTime(),
+        });
         return ref;
       }
       await insertPost(db, ref.id, input);

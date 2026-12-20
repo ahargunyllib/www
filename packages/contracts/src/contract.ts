@@ -15,13 +15,19 @@ import {
 const Timestamp = z.number().int();
 
 /**
- * The `updatedAt` an edit started from. A save that sends it fails with CONFLICT when the record
- * changed since, instead of overwriting the newer version. Null for a singleton never saved.
+ * The `updatedAt` an edit started from. Every save sends it, and fails with CONFLICT when the
+ * record changed since instead of overwriting the newer version. Null for a singleton never
+ * saved. To overwrite on purpose, send the newer `changedAt` the CONFLICT reported.
  */
-const ExpectedUpdatedAt = Timestamp.nullable()
-  .optional()
+export const ExpectedUpdatedAt = z
+  .number({
+    error:
+      "Read the record first and pass its updatedAt as expectedUpdatedAt (null for a singleton never saved)",
+  })
+  .int()
+  .nullable()
   .describe(
-    "The updatedAt you read. When given, the save fails if the record changed since."
+    "The updatedAt you read (null for a singleton never saved). The save fails if the record changed since."
   );
 
 /** The data of a CONFLICT error from a save whose record changed since the edit began. */
