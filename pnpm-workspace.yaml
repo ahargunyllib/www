@@ -13,12 +13,12 @@ catalog:
   "@alchemy.run/cloudflare": 2.0.0-beta.88
   "@astrojs/check": ^0.9.12
   "@astrojs/rss": ^4.0.20
-  "@astrojs/markdown-satteri": ^0.4.10
+  "@astrojs/markdown-satteri": ^0.5.0
   "@astrojs/sitemap": ^3.7.8
-  "@base-ui/react": ^1.9.0
-  "@better-auth/drizzle-adapter": ^1.7.30
-  "@better-auth/mcp": ^1.7.30
-  "@better-auth/oauth-provider": ^1.7.30
+  "@base-ui/react": ^1.10.0
+  "@better-auth/drizzle-adapter": ^1.7.31
+  "@better-auth/mcp": ^1.7.31
+  "@better-auth/oauth-provider": ^1.7.31
   "@cloudflare/workers-types": ^5.20261216.1
   "@effect/platform-node": ^4.2.0
   "@fontsource-variable/cormorant": ^5.3.1
@@ -26,7 +26,7 @@ catalog:
   "@fontsource-variable/plus-jakarta-sans": ^5.3.1
   "@fontsource/cormorant": ^5.3.1
   "@fontsource/plus-jakarta-sans": ^5.3.1
-  "@modelcontextprotocol/server": ^2.5.0
+  "@modelcontextprotocol/server": ^2.6.0
   "@orpc/client": ^1.17.3
   "@orpc/contract": ^1.17.3
   "@orpc/server": ^1.17.3
@@ -36,13 +36,13 @@ catalog:
   "@tanstack/react-query": ^5.108.8
   "@tanstack/react-router": ^1.171.0
   "@tanstack/router-plugin": ^1.170.1
-  "@tiptap/extension-image": ^3.35.2
-  "@tiptap/extension-table": ^3.35.2
-  "@tiptap/extensions": ^3.35.2
-  "@tiptap/markdown": ^3.35.2
-  "@tiptap/pm": ^3.35.2
-  "@tiptap/react": ^3.35.2
-  "@tiptap/starter-kit": ^3.35.2
+  "@tiptap/extension-image": ^3.35.3
+  "@tiptap/extension-table": ^3.35.3
+  "@tiptap/extensions": ^3.35.3
+  "@tiptap/markdown": ^3.35.3
+  "@tiptap/pm": ^3.35.3
+  "@tiptap/react": ^3.35.3
+  "@tiptap/starter-kit": ^3.35.3
   "@types/node": ^24
   "@types/react": ^19.3.4
   "@types/react-dom": ^19.3.0
@@ -51,12 +51,12 @@ catalog:
   "@www/ui": workspace:*
   alchemy: 2.0.0-beta.88
   astro: ^7.5.2
-  better-auth: ^1.7.30
+  better-auth: ^1.7.31
   class-variance-authority: ^0.7.1
   clsx: ^2.1.1
   cmdk: ^1.1.1
   dnd-core: ^16.0.1
-  dompurify: 3.5.1
+  dompurify: 3.5.2
   # Drizzle 1.0 is a release candidate: pin exact versions and bump both together.
   drizzle-kit: 1.0.0-rc.6
   drizzle-orm: 1.0.0-rc.6
@@ -65,7 +65,7 @@ catalog:
   knip: ^6.56.2
   lucide-react: ^1.94.0
   marked: 18.4.2
-  miniflare: 5.20261210.1
+  miniflare: 5.20261216.0
   nanoid: ^6.0.2
   oxfmt: ^0.82.0
   oxlint: ^1.96.0
@@ -74,7 +74,7 @@ catalog:
   react-dnd: ^16.0.1
   react-dnd-html5-backend: ^16.0.1
   react-dom: ^19.3.1
-  satori: ^0.64.3
+  satori: ^0.67.1
   satteri: ^0.11.7
   sonner: ^2.0.8
   tailwind-merge: ^3.7.3
