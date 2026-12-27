@@ -57,12 +57,13 @@ Never underline anything else.
 
 A card shows a job, a project, a list of either, the tools, or a post's contents.
 
-- Hovering opens it after 90ms, and leaving closes it after 200ms, which is enough time to move the pointer into it.
+- Hovering opens it after 90ms, and leaving closes it after 200ms, which is enough time to move the pointer into it. Moving to another word swaps the cards at once, without the entrance, so they don't blink.
+- The cursor over a dotted word is the plain arrow, since hovering already shows the card. The hand is for links.
 - Clicking keeps it open. Click the word again, click elsewhere, or press Escape to close it.
 - Touch has no hover, so a tap does what a click does.
 - One card is open at a time, 8px under its word and inside the column. On a phone it's as wide as the column.
 
-Cards use the `popover` attribute, which handles closing, layering, and keyboard order. Without JavaScript they still open on click, in the middle of the page. The entrance is 160ms and off for visitors who prefer reduced motion.
+Cards use the `popover` attribute, which handles closing and layering. `cards.ts` opens them, so they need JavaScript. Their words are spans with `role="button"`, because a `<button>` can't break across lines and pushes the comma after a long name onto its own line. The entrance is 160ms and off for visitors who prefer reduced motion.
 
 ## The home page's words
 

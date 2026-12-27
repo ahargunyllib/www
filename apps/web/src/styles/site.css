@@ -51,15 +51,6 @@ a:hover {
   text-decoration-color: currentColor;
 }
 
-button {
-  background: none;
-  border: 0;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-  text-align: start;
-}
-
 :focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;
@@ -121,6 +112,7 @@ main {
  * open on click, in the middle of the page.
  */
 .card-trigger {
+  cursor: default;
   text-decoration: underline dotted 1.5px var(--color-text-secondary);
   text-underline-offset: 0.22em;
 }
@@ -136,7 +128,9 @@ main {
 .card {
   width: min(400px, 100vw - 2 * var(--gutter));
   max-height: 70dvh;
-  margin: auto;
+  position: absolute;
+  inset: auto;
+  margin: 0;
   padding: 16px 18px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -153,12 +147,6 @@ main {
   text-wrap: pretty;
 }
 
-.card[data-placed] {
-  position: absolute;
-  inset: auto;
-  margin: 0;
-}
-
 .card > * + *,
 .card li + li {
   margin-top: 10px;
@@ -171,7 +159,7 @@ main {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .card:popover-open {
+  .card:popover-open:not([data-instant]) {
     animation: card-in 160ms var(--ease-out);
   }
 }

@@ -22,7 +22,7 @@ const withIds = paragraphs.map((parts, paragraph) =>
         }
         case "card": {
           return (
-            <button type="button" class="card-trigger" popovertarget={id}>{part.text}</button>
+            <span role="button" tabindex="0" class="card-trigger" aria-controls={id}>{part.text}</span>
           );
         }
         default: {

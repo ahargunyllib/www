@@ -55,7 +55,7 @@ const path = postPath(post);
         >, {readingTime(post.body)}{post.kind === "solution" && (
           <>, <a href={post.meta.problemUrl}>problem</a></>
         )}{sections.length > 1 && (
-          <>, <button type="button" class="card-trigger" popovertarget="contents">contents</button></>
+          <>, <span role="button" tabindex="0" class="card-trigger" aria-controls="contents">contents</span></>
         )}
       </p>
       {sections.length > 1 && (
