@@ -23,8 +23,12 @@ export const PageHeader = ({
         "md:bg-background md:sticky md:top-0 md:z-10 md:border-b md:pb-5"
     )}
   >
-    <div className="min-w-0 flex-1">
-      {back !== undefined && <div className="mb-3">{back}</div>}
+    <div className="min-w-0 grow basis-52">
+      {back !== undefined && (
+        <div className="mb-3 pointer-coarse:-mt-3 pointer-coarse:mb-0 pointer-coarse:[&_a]:py-3">
+          {back}
+        </div>
+      )}
       <h1 className="text-title leading-tight font-medium text-balance break-words">
         {title}
       </h1>

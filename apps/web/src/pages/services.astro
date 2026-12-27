@@ -122,7 +122,7 @@ const navItems = [
           <p>{servicesIntro.tagline}</p>
         </div>
         <p>{servicesIntro.description}</p>
-        <p><a href={inquiryHref}>Email me to start a project</a></p>
+        <p><a href={inquiryHref} class="button">Email me to start a project</a></p>
         <nav aria-label="On this page" class="muted">
           On this page: {navItems.map((item, index) => (
             <>{index > 0 && ", "}<a href={item.href}>{item.label}</a></>
@@ -247,6 +247,23 @@ const navItems = [
 
   .items {
     gap: 2.4em;
+  }
+
+  /* The one button on the site: starting a project is what this page is for. */
+  .button {
+    display: inline-block;
+    margin: 0;
+    padding: 9px 16px;
+    background: var(--color-text-primary);
+    border-radius: var(--radius-lg);
+    color: var(--color-bg);
+    font-weight: 500;
+    text-decoration: none;
+    transition: transform 160ms var(--ease-out);
+  }
+
+  .button:active {
+    transform: scale(0.97);
   }
 
   .summary {

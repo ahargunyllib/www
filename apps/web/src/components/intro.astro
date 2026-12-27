@@ -18,7 +18,7 @@ const withIds = paragraphs.map((parts, paragraph) =>
     <p>{parts.map(({ part, id }) => {
       switch (part.type) {
         case "link": {
-          return <a href={part.href}>{part.text}</a>;
+          return <a href={part.href} class:list={{ short: part.text.length < 3 }}>{part.text}</a>;
         }
         case "card": {
           return (

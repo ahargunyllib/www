@@ -5,10 +5,17 @@
 // The words are spans with role="button", because a <button> can't break across lines like the
 // text around it.
 
-const OPEN_DELAY = 90;
+// Long enough that a pointer passing over a word doesn't open its card.
+const OPEN_DELAY = 150;
+// Once a card has been open, the next one opens almost at once, until this long after it closes.
+const WARM_TIME = 300;
+const WARM_DELAY = 50;
 // Long enough to move the pointer from the word into its card.
 const CLOSE_DELAY = 200;
 const GAP = 8;
+// The least space between a card and the edge of the window.
+const EDGE = 12;
+const MIN_HEIGHT = 160;
 // Lines the card's text up with the word, less the card's padding.
 const INDENT = 18;
 
@@ -16,6 +23,7 @@ const INDENT = 18;
 // swap without a gap.
 let timer: number | undefined;
 let pinned: HTMLElement | undefined;
+let closedAt = Number.NEGATIVE_INFINITY;
 
 const after = (delay: number, action: () => void) => {
   window.clearTimeout(timer);
@@ -27,20 +35,47 @@ const isOpen = (card: HTMLElement) => card.matches(":popover-open");
 const openCard = () =>
   document.querySelector<HTMLElement>(".card:popover-open");
 
+const isWarm = () =>
+  openCard() !== null || performance.now() - closedAt < WARM_TIME;
+
 const place = (trigger: HTMLElement, card: HTMLElement) => {
   // The page's header is as wide as its text.
   const column = document
     .querySelector("main > header")
     ?.getBoundingClientRect();
-  // Words that wrap have a box on each line. The card goes under the last one.
-  const word = [...trigger.getClientRects()].at(-1);
-  if (!(column && word)) {
+  // Words that wrap have a box on each line.
+  const lines = [...trigger.getClientRects()];
+  const first = lines.at(0);
+  const last = lines.at(-1);
+  if (!(column && first && last)) {
     return;
   }
+
+  card.style.maxHeight = "";
+  card.style.width = "";
+  card.style.maxWidth = `${column.width}px`;
+  const above = first.top - GAP - EDGE;
+  const below =
+    document.documentElement.clientHeight - last.bottom - GAP - EDGE;
+  // A wider card is shorter, which often saves it from scrolling.
+  if (card.offsetHeight > Math.max(above, below)) {
+    card.style.width = `${column.width}px`;
+  }
+  const goesAbove = card.offsetHeight > below && above > below;
+  const room = Math.max(goesAbove ? above : below, MIN_HEIGHT);
+  if (card.offsetHeight > room) {
+    card.style.maxHeight = `${room}px`;
+  }
+  card.dataset.side = goesAbove ? "top" : "bottom";
+
+  const word = goesAbove ? first : last;
+  const top = goesAbove
+    ? word.top - GAP - card.offsetHeight
+    : word.bottom + GAP;
   const furthest = Math.max(column.left, column.right - card.offsetWidth);
   const left = Math.min(Math.max(word.left - INDENT, column.left), furthest);
   card.style.left = `${left + window.scrollX}px`;
-  card.style.top = `${word.bottom + window.scrollY + GAP}px`;
+  card.style.top = `${top + window.scrollY}px`;
 };
 
 const leave = (event: PointerEvent) => {
@@ -65,13 +100,13 @@ const connect = (trigger: HTMLElement, card: HTMLElement) => {
       place(trigger, card);
     }
   };
-  const toggle = () => {
+  const toggle = (instant: boolean) => {
     window.clearTimeout(timer);
     if (wasPinned) {
       card.hidePopover();
       return;
     }
-    open(wasOpen);
+    open(instant || wasOpen || isWarm());
     pinned = card;
   };
   // The browser closes the card on the way to a click, so note how it was before that.
@@ -84,16 +119,21 @@ const connect = (trigger: HTMLElement, card: HTMLElement) => {
   card.addEventListener("beforetoggle", (event) => {
     const opening = event.newState === "open";
     trigger.ariaExpanded = String(opening);
-    if (!opening && pinned === card) {
-      pinned = undefined;
+    if (!opening) {
+      closedAt = performance.now();
+      if (pinned === card) {
+        pinned = undefined;
+      }
     }
   });
 
   trigger.addEventListener("pointerenter", (event) => {
-    if (event.pointerType === "mouse") {
-      after(OPEN_DELAY, () => {
-        // Fading in where another card just was would look like a blink.
-        open(openCard() !== null);
+    // A card kept open by a click stays until it's closed.
+    if (event.pointerType === "mouse" && !pinned) {
+      // Fading in where another card just was would look like a blink.
+      const warm = isWarm();
+      after(warm ? WARM_DELAY : OPEN_DELAY, () => {
+        open(warm);
       });
     }
   });
@@ -104,13 +144,19 @@ const connect = (trigger: HTMLElement, card: HTMLElement) => {
   card.addEventListener("pointerleave", leave);
 
   trigger.addEventListener("pointerdown", remember);
-  trigger.addEventListener("click", toggle);
+  trigger.addEventListener("click", (event) => {
+    // Screen readers can click without a pointer.
+    if (event.detail === 0) {
+      remember();
+    }
+    toggle(false);
+  });
   trigger.addEventListener("keydown", (event) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       if (!event.repeat) {
         remember();
-        toggle();
+        toggle(true);
       }
     }
   });

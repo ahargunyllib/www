@@ -92,6 +92,9 @@
   --color-success: var(--color-success);
   --color-hairline: var(--color-outline);
 
+  /* border-input only; --input also fills switches and disabled inputs. */
+  --border-color-input: var(--color-control);
+
   /* A page's title. Everything else is Tailwind's text-sm or text-xs. */
   --text-title: 20px;
 
@@ -107,6 +110,7 @@
   html {
     font-family: var(--font-sans);
     font-synthesis: none;
+    scrollbar-color: var(--color-border-strong) transparent;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -133,5 +137,39 @@
   textarea,
   label {
     touch-action: manipulation;
+  }
+}
+
+/*
+ * Room for a finger. Buttons keep their size and take taps a little outside it, no further than
+ * halfway to the next one. The rest grow, because their neighbors are too close for that.
+ * Buttons and toggles go by class: as a tooltip's or menu's trigger, their data-slot is its.
+ */
+@media (pointer: coarse) {
+  .group\/button {
+    &:not(.absolute) {
+      position: relative;
+    }
+
+    &::after {
+      position: absolute;
+      inset: -6px -4px;
+      content: "";
+    }
+  }
+
+  [data-slot="input"],
+  [data-slot="select-trigger"],
+  [data-slot="sidebar-menu-button"] {
+    min-height: 44px;
+  }
+
+  .group\/toggle {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  [data-slot="tabs-list"][data-orientation="horizontal"] {
+    height: 44px;
   }
 }

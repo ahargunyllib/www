@@ -16,6 +16,7 @@ html {
   font: 400 var(--text-body) / var(--leading-relaxed) var(--font-sans);
   font-synthesis: none;
   overflow-wrap: break-word;
+  scrollbar-color: var(--color-border-strong) transparent;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -47,8 +48,34 @@ a {
   transition: text-decoration-color 150ms ease;
 }
 
-a:hover {
-  text-decoration-color: currentColor;
+@media (hover: hover) {
+  a:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Room for a finger. Links in a sentence can only grow to the lines above and below them. */
+@media (pointer: coarse) {
+  a,
+  .card-trigger {
+    margin-inline: -4px;
+    padding: 2px 4px;
+  }
+
+  /* A word like "X" is too narrow to tap. */
+  .short {
+    margin-inline: -14px;
+    padding-inline: 14px;
+  }
+
+  .card a {
+    padding-block: 5px;
+  }
+}
+
+a,
+.card-trigger {
+  touch-action: manipulation;
 }
 
 :focus-visible {
@@ -71,10 +98,8 @@ main {
   padding: clamp(72px, 11vw, 144px) var(--gutter) 120px;
 }
 
-/* Room under the last words for the card they open. */
 .home {
   gap: 1.6em;
-  padding-bottom: 200px;
 }
 
 .home header {
@@ -108,8 +133,7 @@ main {
 
 /*
  * Words that open a card. The dotted line means "more here"; a thin solid line is a link.
- * scripts/cards.ts opens cards on hover and puts them under their word. Without it they still
- * open on click, in the middle of the page.
+ * scripts/cards.ts opens the cards and puts them next to their word.
  */
 .card-trigger {
   cursor: default;
@@ -117,8 +141,10 @@ main {
   text-underline-offset: 0.22em;
 }
 
-.card-trigger:hover {
-  text-decoration-color: currentColor;
+@media (hover: hover) {
+  .card-trigger:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 .card-trigger[aria-expanded="true"] {
@@ -134,6 +160,7 @@ main {
   padding: 16px 18px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
   background: var(--color-surface);
   border: 0;
   border-radius: 10px;
@@ -145,6 +172,10 @@ main {
   font-size: var(--text-small);
   line-height: var(--leading-normal);
   text-wrap: pretty;
+}
+
+.card[data-side="top"] {
+  --from: 4px;
 }
 
 .card > * + *,
@@ -167,6 +198,6 @@ main {
 @keyframes card-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(var(--from, -4px));
   }
 }

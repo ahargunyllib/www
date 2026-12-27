@@ -79,8 +79,10 @@
   transition: text-decoration-color 150ms ease;
 }
 
-.prose a:hover {
-  text-decoration-color: currentColor;
+@media (hover: hover) {
+  .prose a:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 .prose code {
@@ -97,6 +99,7 @@
   background: var(--color-fill);
   border-radius: 8px;
   overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .prose pre code {
@@ -136,6 +139,7 @@
   display: block;
   max-width: 100%;
   overflow-x: auto;
+  scrollbar-width: thin;
   border-collapse: collapse;
   font-size: var(--text-small);
   line-height: var(--leading-normal);

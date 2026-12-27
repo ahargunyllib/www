@@ -33,7 +33,7 @@ A page's `h1` is the same size as its text. On the home page, that's the name.
 | `--color-bg` | `#ffffff` | `#0f0f0f` | The page |
 | `--color-text-primary` | `#171717` | `#ededed` | Text |
 | `--color-text-secondary` | `#6b6b6b` | `#949494` | Dates, labels, roles |
-| `--color-border-strong` | `#d4d4d4` | `#3d3d3d` | A link's underline, and a form control's outline |
+| `--color-border-strong` | `#d4d4d4` | `#3d3d3d` | A link's underline, and scrollbars |
 | `--color-surface` | `#ffffff` | `#1a1a1a` | Cards |
 | `--color-border` | 8% black | `#2e2e2e` | Card outlines and table lines |
 | `--color-fill` | `#f5f5f5` | `#1c1c1c` | Behind code, and hover fills |
@@ -51,19 +51,22 @@ There's no menu or footer. Every page starts with the name, which links home, an
 - **Thin and solid** is a link to another page.
 - **Dotted** opens a card on this page. It turns solid while the card is open.
 
+On a touch screen, both take taps a little outside the word, as far as the lines around it allow.
+
 Never underline anything else.
 
 ## Cards
 
 A card shows a job, a project, a list of either, the tools, or a post's contents.
 
-- Hovering opens it after 90ms, and leaving closes it after 200ms, which is enough time to move the pointer into it. Moving to another word swaps the cards at once, without the entrance, so they don't blink.
+- Hovering opens it after 150ms, so a pointer passing by doesn't. Leaving closes it after 200ms, which is enough time to move the pointer into it.
+- For 300ms after a card closes, the next one opens almost at once and without the entrance. Moving between words swaps the cards, so they don't blink.
+- Clicking keeps it open, and hovering other words doesn't replace it. Click the word again, click elsewhere, or press Escape to close it.
 - The cursor over a dotted word is the plain arrow, since hovering already shows the card. The hand is for links.
-- Clicking keeps it open. Click the word again, click elsewhere, or press Escape to close it.
 - Touch has no hover, so a tap does what a click does.
-- One card is open at a time, 8px under its word and inside the column. On a phone it's as wide as the column.
+- One card is open at a time, 8px from its word and inside the column. It goes under the word, or above it when there's more room there. When it fits in neither, it gets as wide as the column, and scrolls if that isn't enough. On a phone it's as wide as the column.
 
-Cards use the `popover` attribute, which handles closing and layering. `cards.ts` opens them, so they need JavaScript. Their words are spans with `role="button"`, because a `<button>` can't break across lines and pushes the comma after a long name onto its own line. The entrance is 160ms and off for visitors who prefer reduced motion.
+Cards use the `popover` attribute, which handles closing and layering. `cards.ts` opens them, so they need JavaScript. Their words are spans with `role="button"`, because a `<button>` can't break across lines and pushes the comma after a long name onto its own line. The entrance is 160ms and off for the keyboard and for visitors who prefer reduced motion.
 
 ## The home page's words
 
@@ -84,11 +87,13 @@ Link previews are drawn at build time by `src/lib/link-preview.ts`: `/og-image.p
 
 ## The Services page
 
-`src/pages/services.astro` looks like the other pages but stands alone: it isn't linked from the site, and it has no link back and no analytics. Clients and payment gateway reviewers read it, so prices, terms, and policies stay visible instead of in cards.
+`src/pages/services.astro` looks like the other pages but stands alone: it isn't linked from the site, and it has no link back and no analytics. Clients and payment gateway reviewers read it, so prices, terms, and policies stay visible instead of in cards. It has the site's only button, "Email me to start a project", because that's what the page is for.
 
 ## The CMS
 
-It's an app, so it adds a few things to the same tokens: filled primary buttons, outlined inputs, 8px corners, 14px as its main size, and 20px page titles. Its column is 680px (`max-w-page`), so forms and the editor have room. Labels over groups are gray, in sentence case, as on the site. It also has its own colors for errors, success, and fainter text.
+It's an app, so it adds a few things to the same tokens: filled primary buttons, outlined inputs, 8px corners, 14px as its main size, and 20px page titles. Its column is 680px (`max-w-page`), so forms and the editor have room. Labels over groups are gray, in sentence case, as on the site. It also has its own colors for errors, success, fainter text, and the outline of an input (`--color-control`), which has a contrast of at least 3:1.
+
+On a touch screen its controls take taps over about 44px; the rules are at the end of `tailwind.css`. The ⌘K menu opens without animation, because it's used so often.
 
 ## Why it looks like this
 
