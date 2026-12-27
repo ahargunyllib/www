@@ -1,8 +1,8 @@
 /*
- * Design tokens for ahargunyllib.dev and its CMS.
- * The web imports this file as is; the CMS maps it into Tailwind in tailwind.css.
+ * Design tokens for the CMS and the site's Services page. The rest of the site uses site.css.
+ * The Services page imports this file as is; the CMS maps it into Tailwind in tailwind.css.
  * Light is the default. The dark set applies where a page opts in with data-theme="auto" on
- * <html>, which both the site and the CMS do, and follows the visitor's system setting.
+ * <html>, which both do, and follows the visitor's system setting.
  */
 
 :root {
@@ -25,7 +25,7 @@
   --color-outline: rgb(0 0 0 / 0.1);
 
   /* Typography */
-  /* The "Variable" names are the site's self-hosted copies; the CMS loads the plain ones. */
+  /* The "Variable" names are the Services page's self-hosted copies; the CMS loads the plain ones. */
   --font-sans:
     "Plus Jakarta Sans Variable", "Plus Jakarta Sans", -apple-system,
     BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;

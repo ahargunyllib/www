@@ -19,6 +19,8 @@ export default defineConfig({
   build: { format: "file" },
   // Posts are rendered from Markdown at build time; images from the CMS get their stored size.
   markdown: {
+    // Code is one color, like the rest of the site.
+    syntaxHighlight: false,
     processor: satteri({
       hastPlugins: [
         imageSizesPlugin(async () => {
@@ -36,5 +38,9 @@ export default defineConfig({
   ],
   redirects: {
     "/analytics": "https://cloud.umami.is/share/eRIQq2WDxJVgvbcV",
+    // These used to be separate lists. Posts keep their addresses.
+    "/blogs": "/writing",
+    "/solutions": "/writing",
+    "/writeups": "/writing",
   },
 });

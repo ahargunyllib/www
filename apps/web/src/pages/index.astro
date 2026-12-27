@@ -1,41 +1,40 @@
 ---
-import Experience from "@/components/experience.astro";
-import Hero from "@/components/hero.astro";
+import { readIntro } from "@www/contracts";
+import Intro from "@/components/intro.astro";
 import Layout from "@/components/layout.astro";
-import Projects from "@/components/projects.astro";
-import RecentActivity from "@/components/recent-activity.astro";
-import Section from "@/components/section.astro";
 import { getContent } from "@/lib/content";
-import { hasPosts, SITE_URL } from "@/lib/site";
+import { contactIntro, defaultIntro } from "@/lib/intro";
+import { SITE_URL } from "@/lib/site";
 
-// A section shows only once it has something in it.
 const content = await getContent();
-const { experiences, profile, projects } = content;
-const hasActivity = hasPosts(content, "solution") || hasPosts(content, "writeup");
+const { profile, socialLinks } = content;
+const written = profile.intro !== undefined && profile.intro !== "";
+const { paragraphs } = readIntro(
+  [
+    written ? profile.intro : defaultIntro(content),
+    contactIntro(profile.email, socialLinks),
+  ].join("\n\n"),
+  content
+);
 ---
 
 <Layout
   title={`${profile.name} - ${profile.role}`}
   description={profile.metaDescription}
   canonical={`${SITE_URL}/`}
+  home
 >
-  <Hero profile={profile}/>
-
-  {experiences.length > 0 && (
-    <Section id="experience" title="Experience">
-      <Experience items={experiences}/>
-    </Section>
-  )}
-
-  {projects.length > 0 && (
-    <Section id="projects" title="Projects">
-      <Projects items={projects} imageSizes={content.imageSizes}/>
-    </Section>
-  )}
-
-  {hasActivity && (
-    <Section id="activity" title="Recent Activity">
-      <RecentActivity/>
-    </Section>
-  )}
+  {!written && <p class="bio" set:html={profile.bio}/>}
+  <Intro paragraphs={paragraphs}/>
 </Layout>
+
+<style>
+  /* The bio's own underlines would look like links. */
+  .bio :global(u) {
+    text-decoration: none;
+  }
+
+  .bio :global(strong) {
+    font-weight: 500;
+  }
+</style>

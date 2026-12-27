@@ -1,5 +1,6 @@
 import { ORPCError } from "@orpc/server";
 import {
+  CheckedSiteContent,
   CollectionKey,
   collections,
   ContentProblem as ContentProblemSchema,
@@ -8,7 +9,6 @@ import {
   PostKind,
   postKinds,
   SingletonKey,
-  SiteContent as SiteContentSchema,
   singletons,
 } from "@www/contracts";
 import type {
@@ -1073,7 +1073,7 @@ const loadSite = async (db: Database) => {
 /** Everything published, for one build of the site. Fails loudly when a record no longer fits its schema. */
 export const siteContent = async (db: Database): Promise<SiteContent> => {
   const site = await loadSite(db);
-  const content = validate(SiteContentSchema, site.value);
+  const content = validate(CheckedSiteContent, site.value);
   return {
     ...content,
     socialLinks: content.socialLinks.filter((link) => link.hidden !== true),
@@ -1087,7 +1087,7 @@ const postSchema = (kind: PostKind) =>
 /** Every problem that would fail the site build, pointing at the record it's in. */
 export const checkContent = async (db: Database): Promise<ContentProblem[]> => {
   const site = await loadSite(db);
-  const result = SiteContentSchema.safeParse(site.value);
+  const result = CheckedSiteContent.safeParse(site.value);
   if (result.success) {
     return [];
   }

@@ -1,0 +1,153 @@
+/* Every page but Services. Tokens and prose styles come from @www/ui. */
+@import "@www/ui/site.css";
+@import "@www/ui/prose.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background: var(--site-bg);
+  color: var(--site-text);
+  font: 400 var(--site-text-size) / var(--site-leading) var(--site-font);
+  font-synthesis: none;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+h1,
+h2,
+h3 {
+  font-size: inherit;
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+ul {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--site-line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color 150ms ease;
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+button {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--site-text);
+  color: var(--site-bg);
+}
+
+.muted {
+  color: var(--site-muted);
+}
+
+/* A table may be wider than the text. It stays centered on the column. */
+.prose table {
+  position: relative;
+  left: 50%;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(760px, 100vw - 2 * var(--site-gutter));
+  transform: translateX(-50%);
+}
+
+/*
+ * Words that open a card. The dotted line means "more here"; a thin solid line is a link.
+ * scripts/cards.ts opens cards on hover and puts them under their word. Without it they still
+ * open on click, in the middle of the page.
+ */
+.card-trigger {
+  text-decoration: underline dotted 1.5px var(--site-muted);
+  text-underline-offset: 0.22em;
+}
+
+.card-trigger:hover {
+  text-decoration-color: currentColor;
+}
+
+.card-trigger[aria-expanded="true"] {
+  text-decoration: underline solid 1px currentColor;
+}
+
+.card {
+  width: min(400px, 100vw - 2 * var(--site-gutter));
+  max-height: 70dvh;
+  margin: auto;
+  padding: 16px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--site-card);
+  border: 0;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 1px var(--site-edge),
+    0 2px 4px rgb(0 0 0 / 0.04),
+    0 12px 32px rgb(0 0 0 / 0.1);
+  color: inherit;
+  font-size: var(--site-text-small);
+  line-height: var(--site-leading-small);
+  text-wrap: pretty;
+}
+
+.card[data-placed] {
+  position: absolute;
+  inset: auto;
+  margin: 0;
+}
+
+.card > * + *,
+.card li + li {
+  margin-top: 10px;
+}
+
+@media (max-width: 640px) {
+  .card {
+    width: calc(100vw - 2 * var(--site-gutter));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card:popover-open {
+    animation: card-in 160ms var(--site-ease);
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

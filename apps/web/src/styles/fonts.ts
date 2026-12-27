@@ -1,6 +1,4 @@
-// Self-hosted, so pages don't wait on a third-party stylesheet. The family names ("Cormorant
-// Variable" and so on) come first in the font stacks in @www/ui/tokens.css.
-import "@fontsource-variable/cormorant/wght.css";
-import "@fontsource-variable/fira-code/wght.css";
-import "@fontsource-variable/plus-jakarta-sans/wght.css";
-import "@fontsource-variable/plus-jakarta-sans/wght-italic.css";
+// Self-hosted, so pages don't wait on a third-party stylesheet. The family names ("Geist
+// Variable" and so on) come first in the font stacks in @www/ui/site.css.
+import "@fontsource-variable/geist/wght.css";
+import "@fontsource-variable/geist-mono/wght.css";

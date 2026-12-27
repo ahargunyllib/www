@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- A B in Geist Medium over the dotted line that marks words with more behind them. The PNG and ICO icons are drawn from this file. -->
+  <style>
+    .tile { fill: #ffffff }
+    .ink { fill: #171717 }
+    @media (prefers-color-scheme: dark) {
+      .tile { fill: #0f0f0f }
+      .ink { fill: #ededed }
+    }
+  </style>
+  <rect class="tile" width="64" height="64" rx="14"/>
+  <path class="ink" d="M33.12 44.92L17.88 44.92L17.88 8L31.14 8Q37.8 8 41.18 10.39Q44.56 12.78 44.56 17.98L44.56 17.98Q44.56 20.32 43.57 22.09Q42.58 23.86 40.71 24.85L40.71 24.85Q39.36 25.58 37.64 25.84L37.64 25.84Q41.28 26.25 43.52 28.28L43.52 28.28Q46.12 30.78 46.12 34.78L46.12 34.78Q46.12 39.82 42.74 42.37Q39.36 44.92 33.12 44.92L33.12 44.92ZM23.5 28.54L23.5 39.88L32.96 39.88Q36.45 39.88 38.42 38.47Q40.35 37.02 40.35 34.26L40.35 34.26Q40.35 31.56 38.42 30.05Q36.45 28.54 32.96 28.54L32.96 28.54L23.5 28.54ZM23.5 13.04L23.5 23.76L31.04 23.76Q34.73 23.76 36.76 22.35Q38.79 20.95 38.79 18.4L38.79 18.4Q38.79 15.7 36.86 14.4Q34.89 13.04 31.04 13.04L31.04 13.04L23.5 13.04Z "/>
+  <g class="ink"><circle cx="20.5" cy="54" r="3"/><circle cx="32" cy="54" r="3"/><circle cx="43.5" cy="54" r="3"/></g>
+</svg>

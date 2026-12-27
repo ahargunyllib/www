@@ -8,6 +8,7 @@
 
 @import "tw-animate-css";
 @import "./tokens.css";
+@import "./site.css";
 @import "./prose.css";
 @import "./shadcn.css";
 

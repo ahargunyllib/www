@@ -1,307 +1,98 @@
-# Design System Documentation
+# Design system
 
-## Overview
+The site is a note: a few paragraphs in one font and one size, with a lot of empty space. Weight, gray, and space do the work that size and boxes do elsewhere.
 
-The site employs an **editorial/magazine aesthetic** characterized by sophisticated restraint, typography-driven design, and minimal decoration. The design prioritizes readability, content hierarchy, and elegant simplicity.
+The Services page (`src/pages/services.astro`) is the exception. It's a separate page for clients, so it keeps the older editorial look, shared with the CMS. See [Services and the CMS](#services-and-the-cms).
 
-## Design Philosophy
+## Where things live
 
-**Core Principles:**
-- **Typography-First**: Font choices and hierarchy drive the visual experience
-- **Monochromatic Palette**: Restrained use of color creates focus and sophistication
-- **Generous Whitespace**: Breathing room enhances readability and elegance
-- **Subtle Interactions**: Understated hover states and transitions maintain refinement
-- **Editorial Restraint**: Every element serves the content—no decoration for decoration's sake
+| File | What it holds |
+| --- | --- |
+| `packages/ui/src/site.css` | The site's tokens, all named `--site-*` |
+| `packages/ui/src/prose.css` | Rendered Markdown, on the site and in the CMS's editor and preview |
+| `src/styles/site.css` | Base styles, links, and cards |
+| `src/styles/fonts.ts` | The self-hosted fonts |
+| `src/scripts/cards.ts` | How cards open and where they go |
+| `packages/ui/src/tokens.css`, `src/styles/services.css`, `src/styles/services-fonts.ts` | The Services page. `tokens.css` is also the CMS's. |
 
-## Where the tokens live
+Add a value to `packages/ui/src/site.css` before using it, so the dark set gets one too.
 
-The tokens below are in `packages/ui/src/tokens.css` (`@www/ui/tokens.css`), shared by the site and the CMS. The site imports them, and the Markdown styles in `prose.css`, at the top of `src/styles/global.css`. The CMS uses shadcn/ui components built on Base UI, and `@www/ui/tailwind.css` points shadcn's theme variables at these tokens, so change a value once and both follow.
+## Type
 
-The CMS is an app, not an editorial page, so it adapts a few rules below: it uses filled primary buttons, 8px radii, and visible input borders, because forms need clear controls. Type, color, spacing, and the serif-for-titles rule stay the same. Its extra tokens (`--color-border-strong`, `--color-fill`, `--color-danger`, `--color-success`, `--radius-*`) live in the same file, next to the dark set both apps use.
+- **Geist** for everything, in 400 and 500. Headings, names, and `strong` are 500.
+- **Geist Mono** for code, at 0.875em, in one color.
+- **16px with a line height of 1.6** is the only text size. Cards and tables use 14px and 1.55.
+- `font-synthesis: none`, so a missing weight shows up instead of being faked.
 
-## Typography
+A page's `h1` is the same size as its text. On the home page, that's the name.
 
-The typographic system uses a two-font hierarchy that balances personality with readability:
+## Color
 
-### Font Stack
+| Token | Light | Dark | For |
+| --- | --- | --- | --- |
+| `--site-bg` | `#ffffff` | `#0f0f0f` | The page |
+| `--site-text` | `#171717` | `#ededed` | Text |
+| `--site-muted` | `#6b6b6b` | `#949494` | Dates, labels, roles |
+| `--site-line` | `#d4d4d4` | `#3d3d3d` | A link's underline |
+| `--site-card` | `#ffffff` | `#1a1a1a` | Cards |
+| `--site-edge` | 8% black | `#2e2e2e` | Card outlines and table lines |
+| `--site-code` | `#f5f5f5` | `#1c1c1c` | Behind code |
 
-```css
---font-serif: "Cormorant Variable", "Cormorant", Georgia, "Times New Roman", serif;
---font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
---font-mono: "Fira Code Variable", "Fira Code", "SF Mono", Monaco, "Cascadia Code", "Courier New", monospace;
-```
-
-The site hosts the variable fonts itself from `@fontsource-variable` packages, imported in `src/styles/fonts.ts`, so no page waits on Google Fonts. The CMS still loads the plain families from Google Fonts, which is why each stack names both.
-
-**Usage:**
-- **Cormorant (Serif)**: Headlines, section titles, hero elements. Provides elegance and editorial character.
-- **Plus Jakarta Sans**: Body text, UI elements, descriptions. Clean and highly readable.
-- **Fira Code (Mono)**: Code snippets, technical content. Includes programming ligatures.
-
-### Type Scale
-
-```css
---text-display: 48px;  /* Hero/Landing headlines */
---text-2xl: 36px;      /* Major section headers */
---text-xl: 28px;       /* Sub-headers */
---text-lg: 24px;       /* Large body/intro text */
---text-h1: 32px;       /* H1 elements */
---text-h2: 20px;       /* H2 elements */
---text-body: 16px;     /* Default body text */
---text-small: 14px;    /* Captions, metadata, labels */
-```
-
-### Line Heights
-
-```css
---leading-tight: 1.1;      /* Display text, headlines */
---leading-snug: 1.3;       /* Subheadings */
---leading-normal: 1.5;     /* UI elements, compact text */
---leading-relaxed: 1.65;   /* Body copy, prose */
-```
-
-**Best Practices:**
-- Use `--leading-tight` (1.1) for large serif headings
-- Use `--leading-relaxed` (1.65) for body paragraphs
-- Apply negative letter-spacing (-0.01em) to serif headings for optical balance
-
-## Color System
-
-The color palette is intentionally minimal and monochromatic, relying on subtle variations of gray:
-
-### Core Colors
-
-```css
---color-bg: #fafafa;              /* Page background */
---color-surface: #ffffff;         /* Card/surface background */
---color-text-primary: #1a1a1a;    /* Headlines, emphasis */
---color-text-secondary: #666666;  /* Body text, descriptions */
---color-text-tertiary: #9e9e9e;   /* Meta info, captions */
---color-border: #e8e8e8;          /* Dividers, borders */
---color-link: #1a1a1a;            /* Link color (same as primary) */
---color-link-hover: #404040;      /* Link hover state */
-```
-
-**Color Usage:**
-- **Primary text** (#1a1a1a): Section titles, navigation, buttons, emphasized content
-- **Secondary text** (#666666): Body paragraphs, descriptions, supporting content
-- **Tertiary text** (#9e9e9e): Timestamps, labels, metadata
-- **Border** (#e8e8e8): Subtle dividers, outline buttons, underlines
-
-**Dark mode:**
-`<html data-theme="auto">` in `layout.astro` turns on the dark set in `tokens.css` when the visitor's system is dark. It inverts the scale and keeps the same subtle contrast steps. There's no toggle. Use the tokens rather than raw colors, and both themes follow. The one exception is the link preview images (`src/pages/og/`), which are drawn in light colors by hand.
-
-## Spacing System
-
-Consistent spacing creates rhythm and visual hierarchy:
-
-```css
---space-1: 8px;    /* Tight spacing */
---space-2: 16px;   /* Standard component spacing */
---space-3: 24px;   /* Medium gaps */
---space-4: 32px;   /* Large gaps */
---space-6: 48px;   /* Section separation */
---space-8: 64px;   /* Major sections */
---space-12: 96px;  /* Hero/footer spacing */
-```
-
-**Application:**
-- Use `--space-1` and `--space-2` for within-component spacing
-- Use `--space-3` and `--space-4` for between-component gaps
-- Use `--space-6` and above for major section divisions
+Dark follows the visitor's system through `data-theme="auto"` on `<html>`. There's no toggle. `layout.astro` repeats `--site-bg` in its `theme-color` tags.
 
 ## Layout
 
-### Content Width
+One 540px column, centered, with 24px on each side. Blocks on the home page are 1.6em apart, and on other pages 3.2em. A table in a post may be up to 760px wide, centered on the column, and scrolls sideways on a phone.
 
-```css
---content-width: 680px;
-```
+There's no menu or footer. Every page starts with the name, which links home, and a gray line under it: the role, or on a post a link to Writing.
 
-The 680px max-width optimizes readability for body text (~65-75 characters per line) and creates a centered, focused reading experience.
+## Two kinds of underline
 
-### Section Spacing
+- **Thin and solid** is a link to another page.
+- **Dotted** opens a card on this page. It turns solid while the card is open.
 
-```css
---section-spacing: var(--space-12); /* 96px */
-```
+Never underline anything else.
 
-Consistent vertical rhythm between major page sections.
+## Cards
 
-## Components
+A card shows a job, a project, a list of either, the tools, or a post's contents.
 
-### Links
+- Hovering opens it after 90ms, and leaving closes it after 200ms, which is enough time to move the pointer into it.
+- Clicking keeps it open. Click the word again, click elsewhere, or press Escape to close it.
+- Touch has no hover, so a tap does what a click does.
+- One card is open at a time, 8px under its word and inside the column. On a phone it's as wide as the column.
 
-Links use a subtle underline pattern that reveals on hover:
+Cards use the `popover` attribute, which handles closing, layering, and keyboard order. Without JavaScript they still open on click, in the middle of the page. The entrance is 160ms and off for visitors who prefer reduced motion.
 
-```css
-a {
-  color: var(--color-link);
-  text-decoration: none;
-  border-bottom: 1px solid var(--color-border);
-  transition: opacity 0.15s ease;
-}
+## The home page's words
 
-a:hover {
-  opacity: 0.6;
-}
-```
+They come from Profile's Intro in the CMS, read by `readIntro` in `packages/contracts/src/intro.ts`:
 
-**Characteristics:**
-- 1px bottom border in `--color-border`
-- Opacity reduces to 0.6 on hover
-- 0.15s ease transition
-- Focus state: 2px outline with 2px offset
+- `[words](https://example.com)` is a link.
+- `[words](project:tuntas)` and `[words](experience:entrefine)` open that record's card. The part after the colon is the record's name in lowercase, with hyphens. An organization's newest role is the one shown.
+- `[{count} more](project:rest)` and `[{count} more](experience:rest)` list the records the intro doesn't mention. `{count}` becomes how many.
+- `[words](uses:all)` lists the tools.
 
-### Buttons
+A card link that matches nothing fails the publish check, which points at the field. While Intro is empty, `src/lib/intro.ts` writes a plainer one from Bio and the records. The contact lines always come from the email and social links.
 
-Buttons styled as minimal text links with underlines:
+## Icons and link previews
 
-```css
-.btn {
-  font-size: var(--text-small);
-  padding: 0;
-  background: none;
-  border: none;
-  border-bottom: 1px solid var(--color-border);
-  color: var(--color-text-primary);
-  transition: opacity 0.15s ease;
-}
+`public/favicon.svg` is the source: a B in Geist Medium over the dotted line that marks a card. The ICO and PNG icons, and the CMS's `favicon.ico`, are drawn from it in its light colors, so redraw them after changing it. The phone icons have square corners because phones round them.
 
-.btn:hover {
-  opacity: 0.6;
-}
-```
+Link previews are drawn at build time by `src/lib/link-preview.ts`: `/og-image.png` for pages, and `/og/<kind>/<slug>.png` for posts.
 
-**No heavy buttons**: Avoid filled backgrounds, rounded corners, or shadows. Keep actions text-based.
+## Services and the CMS
 
-## Interactions & Animation
+Both use `packages/ui/src/tokens.css`: Cormorant for titles, Plus Jakarta Sans for text, and Fira Code for code, on `#fafafa`. The CMS maps those tokens to shadcn's names in `tailwind.css`. It's an app, so it also has filled buttons, 8px corners, and visible input borders. The one part of the CMS that looks like the site is a post's body, in the editor and the preview.
 
-### Principles
+## Why it looks like this
 
-- **Understated**: Animations should enhance, not distract
-- **Fast**: Keep transitions quick (0.15s) for responsiveness
-- **Purposeful**: Every animation serves a functional or communicative purpose
+Decided in December 2026 from 23 mockups. What was turned down, and why:
 
-### Hover States
-
-Standard hover pattern across all interactive elements:
-
-```css
-transition: opacity 0.15s ease;
-
-:hover {
-  opacity: 0.6;
-}
-```
-
-### Focus States
-
-Keyboard navigation accessibility:
-
-```css
-:focus-visible {
-  outline: 2px solid var(--color-text-primary);
-  outline-offset: 4px;
-}
-```
-
-### Entrances
-
-For components that appear dynamically (modals, notices):
-
-```css
-@keyframes slideUp {
-  from {
-    transform: translateY(100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-```
-
-Use smooth, spring-like easing (`cubic-bezier(0.16, 1, 0.3, 1)`) for natural motion.
-
-## Responsive Design
-
-### Breakpoints
-
-```css
-@media (max-width: 640px) {
-  /* Mobile adjustments */
-}
-```
-
-**Mobile Strategy:**
-- Reduce font sizes (e.g., display: 48px → 36px)
-- Stack horizontal layouts vertically
-- Reduce padding (e.g., `--space-8` → `--space-4`)
-- Maintain readability and hierarchy
-
-## Accessibility
-
-### Color Contrast
-
-All text meets WCAG AA standards:
-- Primary text (#1a1a1a) on background (#fafafa): **13.7:1** (AAA)
-- Secondary text (#666666) on background (#fafafa): **5.7:1** (AA)
-- Tertiary text (#9e9e9e) on background (#fafafa): **3.1:1** (AA Large)
-
-### Keyboard Navigation
-
-- All interactive elements focusable
-- Clear focus indicators (2px outline, 4px offset)
-- Logical tab order
-
-### Semantic HTML
-
-- Proper heading hierarchy (h1 → h2 → h3)
-- Semantic elements (`<nav>`, `<section>`, `<article>`)
-- ARIA labels where needed
-
-## Implementation Guidelines
-
-### DO:
-✓ Use CSS custom properties for all colors, spacing, and typography
-✓ Maintain consistent spacing rhythm with the spacing scale
-✓ Keep interactions subtle and fast (0.15s transitions)
-✓ Use serif fonts for headings/titles, sans-serif for body/UI
-✓ Style buttons as minimal text links with underlines
-✓ Ensure proper semantic HTML and accessibility
-
-### DON'T:
-✗ Introduce loud colors or heavy gradients
-✗ Use filled buttons with backgrounds and border-radius
-✗ Add drop shadows or depth effects
-✗ Use system fonts (prefer the chosen web fonts)
-✗ Create heavy, modal-style overlays
-✗ Add decorative elements that don't serve the content
-
-## File References
-
-**Core Styles:**
-- `packages/ui/src/tokens.css` - Design tokens, shared with the CMS
-- `packages/ui/src/prose.css` - Markdown styles for posts, shared with the CMS preview
-- `apps/web/src/styles/global.css` - Reset, base styles, typography
-- `apps/web/src/styles/fonts.ts` - Self-hosted font imports
-- `apps/web/src/components/layout.astro` - Page layout: header, main, and footer
-
-**Component Examples:**
-- `apps/web/src/components/hero.astro` - Typography hierarchy
-- `apps/web/src/components/footer.astro` - Navigation patterns
-- `apps/web/src/components/section.astro` - Spacing rhythm
-
-**Documentation:**
-- `apps/web/docs/CONTENT_GUIDE.md` - Content writing guidelines
-- `apps/web/docs/DESIGN_SYSTEM.md` - This document
-- `apps/web/docs/ANALYTICS.md` - Analytics implementation and tracking
-
----
-
-**Last Updated:** January 2026
-**Aesthetic Direction:** Editorial / Magazine / Sophisticated Minimalism
+- **An index of lists** showed everything but had little personality.
+- **Rows that expand** were easy to scan and grew with the CMS, but read like a table of contents instead of a person.
+- **Details under the paragraph** pushed the next paragraph down, and several open at once piled up.
+- **Details in the right margin** covered nothing but needed a wide screen, so phones got cards anyway.
+- **Details inside the sentence** only worked for very short ones, and moved the text.
+- **Hover alone** left out phones and keyboards.
+- **A card open from the start** covered the other words.

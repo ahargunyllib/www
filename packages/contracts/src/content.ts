@@ -46,7 +46,13 @@ const difficulty = z.enum(["easy", "medium", "hard"]);
 export const Profile = z.object({
   name: text("Name"),
   role: text("Role"),
-  bio: longText("Bio", "HTML is allowed, for example <strong> and <u>."),
+  intro: z.string().trim().optional().meta({
+    title: "Intro",
+    description:
+      "The home page's paragraphs, with a blank line between them. [words](https://example.com) is a link. [words](project:tuntas) and [words](experience:entrefine) open a card with that record's details. project:rest and experience:rest list the ones you don't mention, and {count} in their words becomes how many. uses:all lists your tools. Leave empty to have the page write itself from Bio, Experience, and Projects.",
+    widget: "textarea",
+  }),
+  bio: longText("Bio", "Opens the home page while Intro is empty."),
   metaDescription: longText(
     "Meta description",
     "Shown in search results and link previews."
@@ -210,7 +216,14 @@ export const BlogMeta = z.object({
   excerpt: longText("Excerpt"),
 });
 
+const optionalExcerpt = z.string().trim().optional().meta({
+  title: "Excerpt",
+  description: "Shown under the title on the Writing page.",
+  widget: "textarea",
+});
+
 export const SolutionMeta = z.object({
+  excerpt: optionalExcerpt,
   platform: z
     .enum(["codeforces", "leetcode", "atcoder", "tlx", "other"])
     .meta({ title: "Platform" }),
@@ -219,6 +232,7 @@ export const SolutionMeta = z.object({
 });
 
 export const WriteupMeta = z.object({
+  excerpt: optionalExcerpt,
   competition: text("Competition"),
   category: list("Categories"),
   difficulty: difficulty.optional().meta({ title: "Difficulty" }),

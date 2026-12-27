@@ -2,7 +2,7 @@
   "name": "@www/ui",
   "version": "0.0.0",
   "private": true,
-  "description": "The site's design tokens and prose styles, shared by web and cms, and the cms's shadcn/ui components (Base UI).",
+  "description": "Design tokens and prose styles for the site and the cms, and the cms's shadcn/ui components (Base UI).",
   "type": "module",
   "exports": {
     "./components/*": "./src/components/*.tsx",
@@ -10,6 +10,7 @@
     "./lib/*": "./src/lib/*.ts",
     "./tokens.css": "./src/tokens.css",
     "./prose.css": "./src/prose.css",
+    "./site.css": "./src/site.css",
     "./tailwind.css": "./src/tailwind.css"
   },
   "scripts": {

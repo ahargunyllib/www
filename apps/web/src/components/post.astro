@@ -1,0 +1,98 @@
+---
+import type { PublishedPost } from "@www/contracts";
+import { getEntry, render } from "astro:content";
+
+import { getContent } from "@/lib/content";
+import {
+  formatDate,
+  platformLabels,
+  postDescription,
+  postPath,
+  readingTime,
+  SITE_URL,
+} from "@/lib/site";
+import Layout from "./layout.astro";
+
+interface Props {
+  post: PublishedPost;
+}
+
+const { post } = Astro.props;
+const { posts, profile } = await getContent();
+
+const entry = await getEntry(post.kind, post.slug);
+if (!entry) {
+  throw new Error(`The ${post.kind} ${post.slug} is missing from its collection.`);
+}
+const { Content, headings } = await render(entry);
+const sections = headings.filter((heading) => heading.depth === 2);
+
+// The next older post, and from the oldest back to the newest.
+const newestFirst = posts.toSorted((a, b) => b.date.localeCompare(a.date));
+const index = newestFirst.findIndex(
+  ({ kind, slug }) => kind === post.kind && slug === post.slug
+);
+const next = newestFirst[(index + 1) % newestFirst.length];
+
+const path = postPath(post);
+---
+
+<Layout
+  title={`${post.title} - ${profile.name}`}
+  description={postDescription(post)}
+  canonical={`${SITE_URL}${path}`}
+  ogImage={`/og${path}.png`}
+  ogType="article"
+  parent={{ href: "/writing", label: "Writing" }}
+>
+  <article>
+    <header>
+      <h1>{post.title}</h1>
+      <p class="muted">
+        {post.kind === "solution" &&
+          `${platformLabels[post.meta.platform]}, ${post.meta.difficulty}, `}<time
+          datetime={post.date}>{formatDate(post.date)}</time
+        >, {readingTime(post.body)}{post.kind === "solution" && (
+          <>, <a href={post.meta.problemUrl}>problem</a></>
+        )}{sections.length > 1 && (
+          <>, <button type="button" class="card-trigger" popovertarget="contents">contents</button></>
+        )}
+      </p>
+      {sections.length > 1 && (
+        <nav id="contents" class="card" popover aria-label="Contents">
+          <ul>
+            {sections.map(({ slug, text }) => (
+              <li><a href={`#${slug}`}>{text}</a></li>
+            ))}
+          </ul>
+        </nav>
+      )}
+    </header>
+    <div class="prose">
+      <Content/>
+    </div>
+  </article>
+
+  {next && next !== post && posts.length > 1 && (
+    <footer>
+      <p class="muted">Next</p>
+      <p><a href={postPath(next)}>{next.title}</a></p>
+    </footer>
+  )}
+</Layout>
+
+<style>
+  article {
+    display: flex;
+    flex-direction: column;
+    gap: 3.2em;
+  }
+
+  footer {
+    padding-top: 1.6em;
+  }
+</style>
+
+<script>
+  import "@/scripts/cards";
+</script>

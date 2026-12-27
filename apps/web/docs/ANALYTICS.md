@@ -1,6 +1,6 @@
 # Analytics
 
-The site counts visits with [Umami Cloud](https://umami.is). The dashboard is public at `/analytics`, which redirects to Umami's share page (`astro.config.mjs`).
+The site counts visits with [Umami Cloud](https://umami.is). The dashboard is public at `/analytics`, which redirects to Umami's share page (`astro.config.mjs`). No page links to it.
 
 ## Privacy
 
@@ -22,7 +22,7 @@ It counts only on `ahargunyllib.dev` and `www.ahargunyllib.dev` (`data-domains`)
 
 | Event | Properties | Where |
 | --- | --- | --- |
-| `content-click` | `type` (`blog`, `writeup`, `solution`), `title`, `tags`, `location` (`list`) | The links in the post lists (`src/pages/{blogs,writeups,solutions}/index.astro`) |
+| `content-click` | `type` (`blog`, `writeup`, `solution`), `title`, `tags`, `location` (`list`) | The post links on the Writing page (`src/pages/writing.astro`) |
 | `outbound-link-click` | `url` | Every link to another site. `umami.astro` tags them when the page loads, and skips links that already have an event. |
 
 Titles and tags are public content, so nothing personal goes into an event.

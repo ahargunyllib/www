@@ -75,11 +75,6 @@ const slugify = (title: string) =>
 const textOf = (value: unknown, fallback: string) =>
   typeof value === "string" && value !== "" ? value : fallback;
 
-const stringsOf = (value: unknown) =>
-  Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === "string")
-    : [];
-
 const isValues = (value: unknown): value is Values =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -222,7 +217,6 @@ const PostBody = ({
         <PostPreview
           title={textOf(form.values.title, "")}
           date={textOf(form.values.date, today())}
-          tags={stringsOf(form.values.tags)}
           body={textOf(form.values.body, "")}
         />
       </Suspense>

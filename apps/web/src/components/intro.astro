@@ -1,0 +1,44 @@
+---
+import type { IntroPart } from "@www/contracts";
+import IntroCard from "./intro-card.astro";
+
+interface Props {
+  paragraphs: IntroPart[][];
+}
+
+const { paragraphs } = Astro.props;
+
+const withIds = paragraphs.map((parts, paragraph) =>
+  parts.map((part, index) => ({ part, id: `card-${paragraph}-${index}` }))
+);
+---
+
+{withIds.map((parts) => (
+  <>
+    <p>{parts.map(({ part, id }) => {
+      switch (part.type) {
+        case "link": {
+          return <a href={part.href}>{part.text}</a>;
+        }
+        case "card": {
+          return (
+            <button type="button" class="card-trigger" popovertarget={id}>{part.text}</button>
+          );
+        }
+        default: {
+          return part.text;
+        }
+      }
+    })}</p>
+    {parts.map(
+      ({ part, id }) =>
+        part.type === "card" && (
+          <IntroCard id={id} label={part.text} card={part.card}/>
+        )
+    )}
+  </>
+))}
+
+<script>
+  import "@/scripts/cards";
+</script>

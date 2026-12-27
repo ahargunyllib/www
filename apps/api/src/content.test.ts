@@ -444,6 +444,28 @@ describe("the site's content", () => {
     expect(await content.checkContent(db)).toEqual([]);
   });
 
+  test("checkContent points at an intro link that leads nowhere", async () => {
+    const saved = await content.getSingleton(db, "profile");
+    await db
+      .update(singleton)
+      .set({ data: { ...saved.data, intro: "I made [Gone](project:gone)." } })
+      .where(eq(singleton.key, "profile"));
+
+    expect(await content.checkContent(db)).toEqual([
+      expect.objectContaining({
+        ref: { type: "singleton", key: "profile" },
+        path: "intro",
+        field: "Intro",
+      }),
+    ]);
+
+    await db
+      .update(singleton)
+      .set({ data: saved.data ?? {} })
+      .where(eq(singleton.key, "profile"));
+    expect(await content.checkContent(db)).toEqual([]);
+  });
+
   test("drafts aren't in it", async () => {
     const draft = await content.createPost(db, blogPost({ title: "Secret" }));
     const site = await content.siteContent(db);

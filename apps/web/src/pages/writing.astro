@@ -1,0 +1,86 @@
+---
+import { postKinds } from "@www/contracts";
+import type { PublishedPost } from "@www/contracts";
+import Layout from "@/components/layout.astro";
+import { getContent } from "@/lib/content";
+import { formatDate, postPath, readingTime, SITE_URL } from "@/lib/site";
+
+const { posts, profile } = await getContent();
+
+const kinds: { kind: PublishedPost["kind"]; label: string }[] = [
+  { kind: "blog", label: "Blog" },
+  { kind: "writeup", label: postKinds.writeup.label },
+  { kind: "solution", label: postKinds.solution.label },
+];
+// Newest first. A kind shows only once it has a post.
+const groups = kinds
+  .map(({ kind, label }) => ({
+    label,
+    posts: posts
+      .filter((post) => post.kind === kind)
+      .toSorted((a, b) => b.date.localeCompare(a.date)),
+  }))
+  .filter((group) => group.posts.length > 0);
+---
+
+<Layout
+  title={`Writing - ${profile.name}`}
+  description="Technical writing about security, development, and competitive programming."
+  canonical={`${SITE_URL}/writing`}
+  noindex={posts.length === 0}
+>
+  <div>
+    <h1>Writing</h1>
+    <p>
+      Technical writing about security, development, and competitive
+      programming, with solutions to the CTF challenges I’ve solved. You can
+      follow it by <a href="/rss.xml">RSS</a>.
+    </p>
+  </div>
+  {groups.map((group) => (
+    <section>
+      <h2>{group.label}</h2>
+      <ul>
+        {group.posts.map((post) => (
+          <li>
+            <h3>
+              <a
+                href={postPath(post)}
+                data-umami-event="content-click"
+                data-umami-event-type={post.kind}
+                data-umami-event-title={post.title}
+                data-umami-event-tags={post.tags.join(" · ")}
+                data-umami-event-location="list"
+              >{post.title}</a>
+            </h3>
+            <p class="muted">
+              <time datetime={post.date}>{formatDate(post.date)}</time>, {readingTime(post.body)}
+            </p>
+            {post.meta.excerpt && <p class="excerpt">{post.meta.excerpt}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Layout>
+
+<style>
+  h2 {
+    padding-bottom: 1em;
+    color: var(--site-muted);
+    font-weight: 400;
+  }
+
+  h3 {
+    font-weight: 400;
+  }
+
+  li + li {
+    margin-top: 2em;
+  }
+
+  .excerpt {
+    padding-top: 6px;
+    text-wrap: pretty;
+  }
+</style>
