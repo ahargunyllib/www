@@ -197,19 +197,10 @@ catalogs:
     '@effect/platform-node':
       specifier: ^4.2.0
       version: 4.2.1
-    '@fontsource-variable/cormorant':
-      specifier: ^5.3.1
-      version: 5.3.1
-    '@fontsource-variable/fira-code':
-      specifier: ^5.3.1
-      version: 5.3.1
     '@fontsource-variable/geist':
       specifier: ^5.3.1
       version: 5.3.1
     '@fontsource-variable/geist-mono':
-      specifier: ^5.3.1
-      version: 5.3.1
-    '@fontsource-variable/plus-jakarta-sans':
       specifier: ^5.3.1
       version: 5.3.1
     '@fontsource/geist':
@@ -597,19 +588,10 @@ importers:
       '@astrojs/sitemap':
         specifier: 'catalog:'
         version: 3.7.8
-      '@fontsource-variable/cormorant':
-        specifier: 'catalog:'
-        version: 5.3.1
-      '@fontsource-variable/fira-code':
-        specifier: 'catalog:'
-        version: 5.3.1
       '@fontsource-variable/geist':
         specifier: 'catalog:'
         version: 5.3.1
       '@fontsource-variable/geist-mono':
-        specifier: 'catalog:'
-        version: 5.3.1
-      '@fontsource-variable/plus-jakarta-sans':
         specifier: 'catalog:'
         version: 5.3.1
       '@fontsource/geist':
@@ -1465,20 +1447,11 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fontsource-variable/cormorant@5.3.1':
-    resolution: {integrity: sha512-JN4JU96dew0uqv5uZKGtODJRHbYWGbtAaF34osWnXYy/X4StBTbitNfQbiQtY4HhoRX8W8VhfPUIxZKCYCNneQ==}
-
-  '@fontsource-variable/fira-code@5.3.1':
-    resolution: {integrity: sha512-oAo260uOuppbU9jM3fHISk7EFMiV2Rl9s1Lfd5NGVS9yJIUAjdtraTTz1iCL/glrum7T8oWOuiqj2MnoSdBIrg==}
-
   '@fontsource-variable/geist-mono@5.3.1':
     resolution: {integrity: sha512-v56FPkAweNYp/9XlfU2pTs+8nDAKDuP8VGyXty/95BDJjEuGftAY7sWQ58C7iQF2MXM4rL2zGlpzPDIEGJWebw==}
 
   '@fontsource-variable/geist@5.3.1':
     resolution: {integrity: sha512-s87HOQJ5W0CjbcUleorSPFCZHs/P8i/a3Pl/OWU6U0LAKJAY01HuwVe2JRshu0agZCQnuf8SYDZDp0RuBWN38w==}
-
-  '@fontsource-variable/plus-jakarta-sans@5.3.1':
-    resolution: {integrity: sha512-gAU0yNCltN+rvUKNdc5KkVfI8fli4yNd9LFvxQd+EQ7qArbV9CmcfrrDQMZvKYQat6XDqpQSOVZr0OKOJopqEg==}
 
   '@fontsource/geist@5.3.1':
     resolution: {integrity: sha512-6qMzazwZ7/0dEGlaMOdLrTa79YpWIEs/OLQ7OOD2K2dSnAguZj08gcVa6/6rviX7Gp+OLMaUYRpA8xnW37A0+w==}
@@ -6885,15 +6858,9 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fontsource-variable/cormorant@5.3.1': {}
-
-  '@fontsource-variable/fira-code@5.3.1': {}
-
   '@fontsource-variable/geist-mono@5.3.1': {}
 
   '@fontsource-variable/geist@5.3.1': {}
-
-  '@fontsource-variable/plus-jakarta-sans@5.3.1': {}
 
   '@fontsource/geist@5.3.1': {}
 

@@ -7,7 +7,7 @@ import satori from "satori";
 import { SITE_URL } from "./site";
 
 // Link preview images, drawn at build time in the site's own type: Satori lays one out as SVG and
-// resvg turns that into a PNG. Always the light colors from @www/ui/site.css.
+// resvg turns that into a PNG. Always the light colors from @www/ui/tokens.css.
 
 const WIDTH = 1200;
 const HEIGHT = 630;

@@ -73,7 +73,7 @@ const jsonLd = {
       href="/rss.xml"
     >
 
-    <!-- Match --site-bg in @www/ui/site.css. -->
+    <!-- Match --color-bg in @www/ui/tokens.css. -->
     <meta
       name="theme-color"
       content="#ffffff"
@@ -123,28 +123,3 @@ const jsonLd = {
     </main>
   </body>
 </html>
-
-<style>
-  main {
-    display: flex;
-    flex-direction: column;
-    gap: 3.2em;
-    max-width: calc(var(--site-column) + 2 * var(--site-gutter));
-    margin: 0 auto;
-    padding: clamp(72px, 11vw, 144px) var(--site-gutter) 120px;
-  }
-
-  /* Room under the last words for the card they open. */
-  .home {
-    gap: 1.6em;
-    padding-bottom: 200px;
-  }
-
-  .home header {
-    padding-bottom: 1.6em;
-  }
-
-  .name {
-    font-weight: 500;
-  }
-</style>

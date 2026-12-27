@@ -1,16 +1,16 @@
 /*
  * Rendered Markdown: post bodies on the site, and the post editor and preview in the CMS.
- * Needs site.css. Everything is one size, so weight, color, and space do the work. Fonts,
+ * Needs tokens.css. Everything is one size, so weight, color, and space do the work. Fonts,
  * weights, and list markers are set here too so the CMS, which resets those, shows a post the
  * way the site does.
  */
 
 .prose {
-  max-width: var(--site-column);
-  color: var(--site-text);
-  font-family: var(--site-font);
-  font-size: var(--site-text-size);
-  line-height: var(--site-leading);
+  max-width: var(--content-width);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--leading-relaxed);
   font-synthesis: none;
   overflow-wrap: break-word;
 }
@@ -38,7 +38,7 @@
 }
 
 .prose :is(h3, h4, h5, h6) {
-  color: var(--site-muted);
+  color: var(--color-text-secondary);
 }
 
 .prose > :is(h1, h2, h3, h4, h5, h6) + * {
@@ -62,7 +62,7 @@
 }
 
 .prose li::marker {
-  color: var(--site-muted);
+  color: var(--color-text-secondary);
 }
 
 .prose li + li,
@@ -73,7 +73,7 @@
 .prose a {
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: var(--site-line);
+  text-decoration-color: var(--color-border-strong);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
   transition: text-decoration-color 150ms ease;
@@ -85,16 +85,16 @@
 
 .prose code {
   padding: 0.1em 0.3em;
-  background: var(--site-code);
+  background: var(--color-fill);
   border-radius: 4px;
-  font-family: var(--site-font-mono);
+  font-family: var(--font-mono);
   font-size: 0.875em;
   overflow-wrap: anywhere;
 }
 
 .prose pre {
   padding: 14px 16px;
-  background: var(--site-code);
+  background: var(--color-fill);
   border-radius: 8px;
   overflow-x: auto;
 }
@@ -108,8 +108,8 @@
 
 .prose blockquote {
   padding-inline-start: 1.25em;
-  border-inline-start: 1px solid var(--site-line);
-  color: var(--site-muted);
+  border-inline-start: 1px solid var(--color-border-strong);
+  color: var(--color-text-secondary);
 }
 
 .prose blockquote > * + * {
@@ -123,7 +123,7 @@
 
 .prose hr {
   border: none;
-  border-top: 1px solid var(--site-edge);
+  border-top: 1px solid var(--color-border);
 }
 
 /*
@@ -137,14 +137,14 @@
   max-width: 100%;
   overflow-x: auto;
   border-collapse: collapse;
-  font-size: var(--site-text-small);
-  line-height: var(--site-leading-small);
+  font-size: var(--text-small);
+  line-height: var(--leading-normal);
 }
 
 .prose :is(th, td) {
   min-width: 176px;
   padding: 8px 16px 8px 0;
-  border-bottom: 1px solid var(--site-edge);
+  border-bottom: 1px solid var(--color-border);
   vertical-align: top;
 }
 
@@ -153,7 +153,7 @@
 }
 
 .prose td:first-child {
-  color: var(--site-muted);
+  color: var(--color-text-secondary);
 }
 
 .prose th {

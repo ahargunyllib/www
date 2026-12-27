@@ -27,7 +27,7 @@ const groups = usesLabels
   </div>
   {groups.map(({ label, items }) => (
     <section>
-      <h2>{label}</h2>
+      <h2 class="group-label">{label}</h2>
       <ul>
         {items.map((item) => (
           <li>
@@ -41,18 +41,12 @@ const groups = usesLabels
 </Layout>
 
 <style>
-  h2 {
-    padding-bottom: 1em;
-    color: var(--site-muted);
-    font-weight: 400;
-  }
-
   li + li {
     margin-top: 1em;
   }
 
   .description {
-    color: var(--site-muted);
+    color: var(--color-text-secondary);
     text-wrap: pretty;
   }
 </style>

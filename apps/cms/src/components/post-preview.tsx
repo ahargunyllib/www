@@ -37,10 +37,10 @@ export const PostPreview = ({
   );
 
   return (
-    <article className="min-h-[60vh] rounded-lg border bg-(--site-bg) px-6 py-10 font-(family-name:--site-font) leading-(--site-leading) text-(--site-text) *:mx-auto *:max-w-(--site-column)">
+    <article className="bg-background min-h-[60vh] rounded-lg border px-6 py-10 leading-relaxed *:mx-auto *:max-w-(--content-width)">
       <header className="mb-[3.2em]">
         <h1 className="font-medium text-balance">{title || "Untitled post"}</h1>
-        <time dateTime={date} className="text-(--site-muted)">
+        <time dateTime={date} className="text-muted-foreground">
           {longDate(date)}
         </time>
       </header>

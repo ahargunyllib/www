@@ -1,14 +1,13 @@
 /*
  * The design tokens as a Tailwind v4 theme with shadcn's names, for the cms.
  * Import it after "tailwindcss". Every color comes from tokens.css; Tailwind's
- * palette is cleared. Sizes keep Tailwind's names: tokens.css already sets
- * --text-lg/xl/2xl, --leading-*, --radius-*, and the font stacks, and as plain
+ * palette is cleared. tokens.css also sets --leading-normal, --leading-relaxed,
+ * --radius-*, --ease-out, and the font stacks under Tailwind's names, and as plain
  * :root variables they win over Tailwind's defaults.
  */
 
 @import "tw-animate-css";
 @import "./tokens.css";
-@import "./site.css";
 @import "./prose.css";
 @import "./shadcn.css";
 
@@ -93,9 +92,11 @@
   --color-success: var(--color-success);
   --color-hairline: var(--color-outline);
 
-  --text-display: var(--text-display);
-  --text-title: var(--text-h1);
-  --text-heading: var(--text-h2);
+  /* A page's title. Everything else is Tailwind's text-sm or text-xs. */
+  --text-title: 20px;
+
+  /* The CMS's column, wider than the site's so forms and the editor have room. */
+  --container-page: 680px;
 }
 
 @layer base {
@@ -105,7 +106,6 @@
 
   html {
     font-family: var(--font-sans);
-    font-feature-settings: "cv05", "cv08", "ss01";
     font-synthesis: none;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

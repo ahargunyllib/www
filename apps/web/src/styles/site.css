@@ -1,5 +1,5 @@
-/* Every page but Services. Tokens and prose styles come from @www/ui. */
-@import "@www/ui/site.css";
+/* Tokens and prose styles come from @www/ui. */
+@import "@www/ui/tokens.css";
 @import "@www/ui/prose.css";
 
 *,
@@ -11,9 +11,9 @@
 }
 
 html {
-  background: var(--site-bg);
-  color: var(--site-text);
-  font: 400 var(--site-text-size) / var(--site-leading) var(--site-font);
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  font: 400 var(--text-body) / var(--leading-relaxed) var(--font-sans);
   font-synthesis: none;
   overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
@@ -41,7 +41,7 @@ ul {
 a {
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: var(--site-line);
+  text-decoration-color: var(--color-border-strong);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
   transition: text-decoration-color 150ms ease;
@@ -66,12 +66,43 @@ button {
 }
 
 ::selection {
-  background: var(--site-text);
-  color: var(--site-bg);
+  background: var(--color-text-primary);
+  color: var(--color-bg);
+}
+
+/* The one column. Its first child is the header: the name, and a gray line under it. */
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 3.2em;
+  max-width: calc(var(--content-width) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: clamp(72px, 11vw, 144px) var(--gutter) 120px;
+}
+
+/* Room under the last words for the card they open. */
+.home {
+  gap: 1.6em;
+  padding-bottom: 200px;
+}
+
+.home header {
+  padding-bottom: 1.6em;
+}
+
+.name {
+  font-weight: 500;
 }
 
 .muted {
-  color: var(--site-muted);
+  color: var(--color-text-secondary);
+}
+
+/* The heading of a group of items, as on Writing and Uses. */
+.group-label {
+  padding-bottom: 1em;
+  color: var(--color-text-secondary);
+  font-weight: 400;
 }
 
 /* A table may be wider than the text. It stays centered on the column. */
@@ -80,7 +111,7 @@ button {
   left: 50%;
   width: max-content;
   min-width: 100%;
-  max-width: min(760px, 100vw - 2 * var(--site-gutter));
+  max-width: min(760px, 100vw - 2 * var(--gutter));
   transform: translateX(-50%);
 }
 
@@ -90,7 +121,7 @@ button {
  * open on click, in the middle of the page.
  */
 .card-trigger {
-  text-decoration: underline dotted 1.5px var(--site-muted);
+  text-decoration: underline dotted 1.5px var(--color-text-secondary);
   text-underline-offset: 0.22em;
 }
 
@@ -103,22 +134,22 @@ button {
 }
 
 .card {
-  width: min(400px, 100vw - 2 * var(--site-gutter));
+  width: min(400px, 100vw - 2 * var(--gutter));
   max-height: 70dvh;
   margin: auto;
   padding: 16px 18px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--site-card);
+  background: var(--color-surface);
   border: 0;
   border-radius: 10px;
   box-shadow:
-    0 0 0 1px var(--site-edge),
+    0 0 0 1px var(--color-border),
     0 2px 4px rgb(0 0 0 / 0.04),
     0 12px 32px rgb(0 0 0 / 0.1);
   color: inherit;
-  font-size: var(--site-text-small);
-  line-height: var(--site-leading-small);
+  font-size: var(--text-small);
+  line-height: var(--leading-normal);
   text-wrap: pretty;
 }
 
@@ -135,13 +166,13 @@ button {
 
 @media (max-width: 640px) {
   .card {
-    width: calc(100vw - 2 * var(--site-gutter));
+    width: calc(100vw - 2 * var(--gutter));
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .card:popover-open {
-    animation: card-in 160ms var(--site-ease);
+    animation: card-in 160ms var(--ease-out);
   }
 }
 

@@ -37,9 +37,7 @@ const Layout = ({
   <main className="grid min-h-dvh place-items-center px-4">
     <div className="flex w-full max-w-sm flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-title font-serif leading-tight font-semibold tracking-[-0.01em]">
-          {title}
-        </h1>
+        <h1 className="text-title leading-tight font-medium">{title}</h1>
         <p className="text-muted-foreground text-sm">{description}</p>
       </div>
       {children}

@@ -46,7 +46,7 @@ const EntryPage = () => {
   }
   if (!entries.data) {
     return (
-      <div className="max-w-(--content-width)">
+      <div className="max-w-page">
         <PageHeader
           back={<BackToList collection={collection} />}
           title="Loading…"
@@ -58,7 +58,7 @@ const EntryPage = () => {
   const entry = entries.data.find((item) => item.id === id);
   if (!entry) {
     return (
-      <div className="max-w-(--content-width)">
+      <div className="max-w-page">
         <PageHeader
           back={<BackToList collection={collection} />}
           title="Entry not found"
@@ -211,7 +211,7 @@ const EntryForm = ({
 
   return (
     <EditorForm
-      className="max-w-(--content-width)"
+      className="max-w-page"
       back={<BackToList collection={collection} />}
       title={title}
       status={form.status}

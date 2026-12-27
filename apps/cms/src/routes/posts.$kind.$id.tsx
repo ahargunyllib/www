@@ -46,7 +46,7 @@ const PostPage = () => {
   }
   if (!post.data) {
     return (
-      <div className="max-w-(--content-width)">
+      <div className="max-w-page">
         <PageHeader back={<BackToPosts kind={kind} />} title="Loading…" />
         <FormSkeleton />
       </div>

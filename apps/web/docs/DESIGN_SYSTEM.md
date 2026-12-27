@@ -2,20 +2,20 @@
 
 The site is a note: a few paragraphs in one font and one size, with a lot of empty space. Weight, gray, and space do the work that size and boxes do elsewhere.
 
-The Services page (`src/pages/services.astro`) is the exception. It's a separate page for clients, so it keeps the older editorial look, shared with the CMS. See [Services and the CMS](#services-and-the-cms).
+The CMS uses the same tokens and font. See [The CMS](#the-cms) for what it adds.
 
 ## Where things live
 
 | File | What it holds |
 | --- | --- |
-| `packages/ui/src/site.css` | The site's tokens, all named `--site-*` |
+| `packages/ui/src/tokens.css` | The tokens, for the site and the CMS |
 | `packages/ui/src/prose.css` | Rendered Markdown, on the site and in the CMS's editor and preview |
-| `src/styles/site.css` | Base styles, links, and cards |
+| `packages/ui/src/tailwind.css` | The tokens under shadcn's names, for the CMS |
+| `src/styles/site.css` | The site's base styles, column, links, and cards |
 | `src/styles/fonts.ts` | The self-hosted fonts |
 | `src/scripts/cards.ts` | How cards open and where they go |
-| `packages/ui/src/tokens.css`, `src/styles/services.css`, `src/styles/services-fonts.ts` | The Services page. `tokens.css` is also the CMS's. |
 
-Add a value to `packages/ui/src/site.css` before using it, so the dark set gets one too.
+Add a value to `tokens.css` before using it, so the dark set gets one too.
 
 ## Type
 
@@ -30,15 +30,15 @@ A page's `h1` is the same size as its text. On the home page, that's the name.
 
 | Token | Light | Dark | For |
 | --- | --- | --- | --- |
-| `--site-bg` | `#ffffff` | `#0f0f0f` | The page |
-| `--site-text` | `#171717` | `#ededed` | Text |
-| `--site-muted` | `#6b6b6b` | `#949494` | Dates, labels, roles |
-| `--site-line` | `#d4d4d4` | `#3d3d3d` | A link's underline |
-| `--site-card` | `#ffffff` | `#1a1a1a` | Cards |
-| `--site-edge` | 8% black | `#2e2e2e` | Card outlines and table lines |
-| `--site-code` | `#f5f5f5` | `#1c1c1c` | Behind code |
+| `--color-bg` | `#ffffff` | `#0f0f0f` | The page |
+| `--color-text-primary` | `#171717` | `#ededed` | Text |
+| `--color-text-secondary` | `#6b6b6b` | `#949494` | Dates, labels, roles |
+| `--color-border-strong` | `#d4d4d4` | `#3d3d3d` | A link's underline, and a form control's outline |
+| `--color-surface` | `#ffffff` | `#1a1a1a` | Cards |
+| `--color-border` | 8% black | `#2e2e2e` | Card outlines and table lines |
+| `--color-fill` | `#f5f5f5` | `#1c1c1c` | Behind code, and hover fills |
 
-Dark follows the visitor's system through `data-theme="auto"` on `<html>`. There's no toggle. `layout.astro` repeats `--site-bg` in its `theme-color` tags.
+Dark follows the visitor's system through `data-theme="auto"` on `<html>`. There's no toggle. `layout.astro` and `services.astro` repeat `--color-bg` in their `theme-color` tags.
 
 ## Layout
 
@@ -81,13 +81,17 @@ A card link that matches nothing fails the publish check, which points at the fi
 
 Link previews are drawn at build time by `src/lib/link-preview.ts`: `/og-image.png` for pages, and `/og/<kind>/<slug>.png` for posts.
 
-## Services and the CMS
+## The Services page
 
-Both use `packages/ui/src/tokens.css`: Cormorant for titles, Plus Jakarta Sans for text, and Fira Code for code, on `#fafafa`. The CMS maps those tokens to shadcn's names in `tailwind.css`. It's an app, so it also has filled buttons, 8px corners, and visible input borders. The one part of the CMS that looks like the site is a post's body, in the editor and the preview.
+`src/pages/services.astro` looks like the other pages but stands alone: it isn't linked from the site, and it has no link back and no analytics. Clients and payment gateway reviewers read it, so prices, terms, and policies stay visible instead of in cards.
+
+## The CMS
+
+It's an app, so it adds a few things to the same tokens: filled primary buttons, outlined inputs, 8px corners, 14px as its main size, and 20px page titles. Its column is 680px (`max-w-page`), so forms and the editor have room. Labels over groups are gray, in sentence case, as on the site. It also has its own colors for errors, success, and fainter text.
 
 ## Why it looks like this
 
-Decided in December 2026 from 23 mockups. What was turned down, and why:
+Decided in December 2026 from 23 mockups. The Services page and the CMS followed, so there is one look to maintain. What was turned down, and why:
 
 - **An index of lists** showed everything but had little personality.
 - **Rows that expand** were easy to scan and grew with the CMS, but read like a table of contents instead of a person.

@@ -10,7 +10,6 @@
     "./lib/*": "./src/lib/*.ts",
     "./tokens.css": "./src/tokens.css",
     "./prose.css": "./src/prose.css",
-    "./site.css": "./src/site.css",
     "./tailwind.css": "./src/tailwind.css"
   },
   "scripts": {

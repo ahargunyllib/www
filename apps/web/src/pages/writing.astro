@@ -39,7 +39,7 @@ const groups = kinds
   </div>
   {groups.map((group) => (
     <section>
-      <h2>{group.label}</h2>
+      <h2 class="group-label">{group.label}</h2>
       <ul>
         {group.posts.map((post) => (
           <li>
@@ -65,12 +65,6 @@ const groups = kinds
 </Layout>
 
 <style>
-  h2 {
-    padding-bottom: 1em;
-    color: var(--site-muted);
-    font-weight: 400;
-  }
-
   h3 {
     font-weight: 400;
   }

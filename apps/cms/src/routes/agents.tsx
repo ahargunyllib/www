@@ -63,7 +63,7 @@ const AgentsPage = () => {
   );
 
   return (
-    <div className="max-w-(--content-width)">
+    <div className="max-w-page">
       <PageHeader
         title="Agents"
         description={

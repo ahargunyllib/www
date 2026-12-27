@@ -25,7 +25,7 @@ export const PageHeader = ({
   >
     <div className="min-w-0 flex-1">
       {back !== undefined && <div className="mb-3">{back}</div>}
-      <h1 className="text-title font-serif leading-tight font-semibold tracking-[-0.01em] text-balance break-words">
+      <h1 className="text-title leading-tight font-medium text-balance break-words">
         {title}
       </h1>
       {description !== undefined && (
@@ -40,7 +40,7 @@ export const PageHeader = ({
   </header>
 );
 
-/** A small uppercase label over a group, as the site labels its sections. */
+/** A gray label over a group, as the site labels its sections. */
 export const SectionLabel = ({
   children,
   className,
@@ -48,17 +48,10 @@ export const SectionLabel = ({
   children: ReactNode;
   className?: string;
 }) => (
-  <h2
-    className={cn(
-      "text-faint text-xs font-medium tracking-[0.05em] uppercase",
-      className
-    )}
-  >
-    {children}
-  </h2>
+  <h2 className={cn("text-muted-foreground text-sm", className)}>{children}</h2>
 );
 
-/** Rows separated by hairlines, as lists are on the site. */
+/** Rows separated by hairlines. */
 export const List = ({ children }: { children: ReactNode }) => (
   <ul className="divide-y border-y">{children}</ul>
 );

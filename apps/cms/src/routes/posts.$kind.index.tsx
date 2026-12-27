@@ -205,7 +205,7 @@ const PostsPage = () => {
   );
 
   return (
-    <div className="max-w-(--content-width)">
+    <div className="max-w-page">
       <PageHeader
         title={label}
         description="Newest first. Drafts and scheduled posts stay off the site until they’re published."
