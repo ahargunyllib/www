@@ -1,0 +1,138 @@
+---
+import type { Experience, IntroCard, Project, UsesCategory } from "@www/contracts";
+import { getContent } from "@/lib/content";
+import { usesLabels } from "@/lib/site";
+
+interface Props {
+  id: string;
+  /** The words that open it. */
+  label: string;
+  card: IntroCard;
+}
+
+const { id, label, card } = Astro.props;
+const { uses } = await getContent();
+
+const month = (date: string) =>
+  new Date(date).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+
+const period = ({ startDate, endDate }: Experience) =>
+  `${month(startDate)} – ${endDate === null ? "Present" : month(endDate)}`;
+
+const years = ({ startDate, endDate }: Experience) => {
+  const start = startDate.slice(0, 4);
+  const end = endDate === null ? "Present" : endDate.slice(0, 4);
+  return start === end ? start : `${start} – ${end}`;
+};
+
+const projectUrl = (project: Project) => project.liveUrl ?? project.githubUrl;
+
+const firstSentence = (text: string) => text.split(/(?<=[.!?])\s/u)[0] ?? text;
+
+const usesNames = (category: UsesCategory) =>
+  uses
+    .filter((item) => item.category === category)
+    .map((item) => item.name)
+    .join(", ");
+---
+
+<div id={id} class="card" popover role="group" aria-label={label}>
+  {card.type === "experience" && (
+    <>
+      <div>
+        <p class="name">{card.item.organization}</p>
+        <p class="muted">{card.item.role}, {period(card.item)}</p>
+      </div>
+      {card.item.highlights.length > 0 ? (
+        <ul class="highlights">
+          {card.item.highlights.map((highlight) => (
+            <li>{highlight}</li>
+          ))}
+        </ul>
+      ) : (
+        <p>{card.item.description}</p>
+      )}
+      <p class="muted">{card.item.technologies.join(", ")}</p>
+    </>
+  )}
+
+  {card.type === "project" && (
+    <>
+      <p class="name">{card.item.name}</p>
+      <p>{card.item.description}</p>
+      <p class="muted">{card.item.techStack.join(", ")}</p>
+      {card.item.liveUrl && (
+        <p><a href={card.item.liveUrl}>Open the live site</a></p>
+      )}
+      {card.item.githubUrl && (
+        <p><a href={card.item.githubUrl}>Open on GitHub</a></p>
+      )}
+    </>
+  )}
+
+  {card.type === "experiences" && (
+    <ul>
+      {card.items.map((item) => (
+        <li>
+          <p>{item.organization}</p>
+          <p class="muted">{item.role}, {years(item)}</p>
+        </li>
+      ))}
+    </ul>
+  )}
+
+  {card.type === "projects" && (
+    <ul>
+      {card.items.map((item) => (
+        <li>
+          <p>
+            {projectUrl(item) === undefined ? (
+              item.name
+            ) : (
+              <a href={projectUrl(item)}>{item.name}</a>
+            )}
+          </p>
+          <p class="muted">{firstSentence(item.description)}</p>
+        </li>
+      ))}
+    </ul>
+  )}
+
+  {card.type === "uses" && (
+    <>
+      {usesLabels
+        .filter(({ category }) => usesNames(category) !== "")
+        .map(({ category, label: heading }) => (
+          <div>
+            <p class="muted">{heading}</p>
+            <p>{usesNames(category)}</p>
+          </div>
+        ))}
+      <p><a href="/uses">What I use each one for</a></p>
+    </>
+  )}
+</div>
+
+<style>
+  .name {
+    font-weight: 500;
+  }
+
+  /* The same marker as lists in posts. */
+  .highlights {
+    padding-inline-start: 1.25em;
+    list-style: "–  ";
+  }
+
+  .highlights li::marker {
+    color: var(--color-text-secondary);
+  }
+
+  .highlights li + li {
+    margin-top: 6px;
+  }
+</style>

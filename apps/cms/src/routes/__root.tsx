@@ -101,7 +101,7 @@ const SignIn = () => {
     <main className="grid min-h-dvh place-items-center px-4">
       <div className="flex w-full max-w-xs flex-col items-center gap-6 text-center">
         <div className="flex flex-col items-center gap-2">
-          <h1 className="text-title font-serif leading-tight font-semibold tracking-[-0.01em]">
+          <h1 className="text-title leading-tight font-medium">
             ahargunyllib.dev
           </h1>
           <p className="text-muted-foreground text-sm">
@@ -133,7 +133,7 @@ const SignIn = () => {
 };
 
 const NotFound = () => (
-  <div className="max-w-(--content-width)">
+  <div className="max-w-page">
     <PageHeader
       title="Page not found"
       description="This page doesn’t exist. Pick something from the menu, or press ⌘K to search."

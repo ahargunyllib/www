@@ -36,7 +36,7 @@ const DeletedPage = () => {
   );
 
   return (
-    <div className="max-w-(--content-width)">
+    <div className="max-w-page">
       <PageHeader
         title="Recently deleted"
         description="Entries and posts deleted from the CMS or by an agent. Restoring one puts it back as it was; a list entry goes to the end of its list."

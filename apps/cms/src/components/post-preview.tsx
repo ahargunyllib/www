@@ -14,20 +14,18 @@ const longDate = (date: string) => {
 };
 
 /**
- * A post laid out as its page on the site: title, date, tags, then the body in
- * the site's prose styles. Markdown is rendered with marked rather than the
- * site's own pipeline, so code highlighting can differ. Raw HTML is sanitized,
- * since a body can come from an agent and this page holds the admin session.
+ * A post laid out as its page on the site: title, date, then the body in the
+ * site's prose styles. Markdown is rendered with marked rather than the site's
+ * own pipeline. Raw HTML is sanitized, since a body can come from an agent and
+ * this page holds the admin session.
  */
 export const PostPreview = ({
   title,
   date,
-  tags,
   body,
 }: {
   title: string;
   date: string;
-  tags: string[];
   body: string;
 }) => {
   // Rendering waits for typing to pause, so long posts don't slow the editor.
@@ -39,15 +37,12 @@ export const PostPreview = ({
   );
 
   return (
-    <article className="bg-card min-h-[60vh] rounded-lg border px-6 py-8 md:px-10">
-      <header className="mb-8 flex flex-col gap-3">
-        <h1 className="text-title font-serif leading-tight font-semibold tracking-[-0.01em] text-balance">
-          {title || "Untitled post"}
-        </h1>
-        <div className="text-faint flex flex-col gap-1 font-mono text-sm">
-          <time dateTime={date}>{longDate(date)}</time>
-          {tags.length > 0 && <span>{tags.join(" · ")}</span>}
-        </div>
+    <article className="bg-background min-h-[60vh] rounded-lg border px-6 py-10 leading-relaxed *:mx-auto *:max-w-(--content-width)">
+      <header className="mb-[3.2em]">
+        <h1 className="font-medium text-balance">{title || "Untitled post"}</h1>
+        <time dateTime={date} className="text-muted-foreground">
+          {longDate(date)}
+        </time>
       </header>
       <div
         className="prose"

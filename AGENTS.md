@@ -8,6 +8,7 @@ The site's content lives in D1, not in files. `apps/web` is static and reads it 
 
 - **Adding a field** needs no migration: records are JSON validated against these schemas. Make it optional, or give existing records a value, because `site.content` validates every record and a record that no longer fits fails the web build.
 - **Adding a section**: add its schema to `singletons` or `collections` and to `SiteContent`. The CMS picks it up from the registry; the web page reads it from `getContent()` in `apps/web/src/lib/content.ts`.
+- **Checks across records** go in `CheckedSiteContent` in `intro.ts`, which the build and the publish check both use. It fails on a home page Intro link such as `project:tuntas` that matches no record, so renaming or deleting a mentioned project or job blocks publishing until the Intro is fixed.
 - **Posts** (blog, solution, writeup) are Markdown with kind-specific `meta`. `apps/web/src/content.config.ts` loads them into Astro collections so pages keep `getCollection()` and `render()`. A `scheduled` post goes live at `publishAt`: the api's cron (every 5 minutes, `scheduled` in `apps/api/src/index.ts`) marks it published and, when publishing is set up, rebuilds the site.
 
 ## Writing content
@@ -21,7 +22,7 @@ Every write goes through `apps/api/src/content.ts`, which the oRPC router and MC
 
 ## Design tokens
 
-`packages/ui` (`@www/ui`) holds the design tokens and Markdown styles that web and cms share, plus the cms's shadcn/ui components (Base UI flavor, under `src/components`). Web imports `tokens.css` and `prose.css` from `global.css`. The cms imports `tailwind.css`, which clears Tailwind's palette and points shadcn's variables (`--background`, `--muted-foreground`, `--border`, `--ring`, …) at the tokens, so use shadcn's utilities (`bg-background`, `text-muted-foreground`, `border`, `text-destructive`) plus `text-faint`, `text-success`, `font-serif`, and `text-title`; a raw Tailwind color like `neutral-500` doesn't exist there. Add a value to `tokens.css` first, then map it in `tailwind.css`. `apps/web/docs/DESIGN_SYSTEM.md` explains the system.
+`packages/ui` (`@www/ui`) holds the design tokens and Markdown styles that web and cms share, plus the cms's shadcn/ui components (Base UI flavor, under `src/components`). Web imports `tokens.css` and `prose.css` from `site.css`. The cms imports `tailwind.css`, which clears Tailwind's palette and points shadcn's variables (`--background`, `--muted-foreground`, `--border`, `--ring`, …) at the tokens, so use shadcn's utilities (`bg-background`, `text-muted-foreground`, `border`, `text-destructive`) plus `text-faint`, `text-success`, `text-title`, and `max-w-page`; a raw Tailwind color like `neutral-500` doesn't exist there. Add a value to `tokens.css` first, then map it in `tailwind.css`. `apps/web/docs/DESIGN_SYSTEM.md` explains the system.
 
 Add a shadcn component from `packages/ui` with `pnpm dlx shadcn@latest add <name>`; `components.json` there sets the Base UI style and the `@www/ui/*` aliases. Lint skips the generated components. The cms builds on them: Tiptap (with `@tiptap/markdown`, so bodies stay Markdown) for post bodies, react-dnd for reordering, and cmdk for the ⌘K menu.
 

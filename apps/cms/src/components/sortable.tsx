@@ -132,7 +132,7 @@ export const DragHandle = ({
       type="button"
       aria-label={`${label}. Drag, or press the up and down arrows, to reorder.`}
       title="Drag to reorder"
-      className="text-faint hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded-md transition-colors focus-visible:ring-3 focus-visible:outline-none active:cursor-grabbing"
+      className="text-faint hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded-md transition-colors focus-visible:ring-3 focus-visible:outline-none active:cursor-grabbing pointer-coarse:size-11"
       onKeyDown={onKeyDown}
     >
       <GripVertical aria-hidden className="size-4" />

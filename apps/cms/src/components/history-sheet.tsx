@@ -93,9 +93,7 @@ export const HistoryButton = ({
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="w-full gap-0 sm:max-w-md">
           <SheetHeader className="border-b px-5 pt-5 pb-4">
-            <SheetTitle className="font-serif text-lg font-semibold">
-              History
-            </SheetTitle>
+            <SheetTitle className="text-base font-medium">History</SheetTitle>
             <SheetDescription>
               Earlier versions, newest first. Loading one puts it in the form;
               save to keep it.

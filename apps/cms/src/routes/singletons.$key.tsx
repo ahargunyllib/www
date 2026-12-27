@@ -29,7 +29,7 @@ const SingletonPage = () => {
   }
   if (!query.data) {
     return (
-      <div className="max-w-(--content-width)">
+      <div className="max-w-page">
         <PageHeader title={singletons[key].label} />
         <FormSkeleton />
       </div>
@@ -112,7 +112,7 @@ const SingletonForm = ({
 
   return (
     <EditorForm
-      className="max-w-(--content-width)"
+      className="max-w-page"
       title={label}
       description="One page on the site. Publish to put changes live."
       status={form.status}

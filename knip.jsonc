@@ -8,13 +8,9 @@
     },
     "apps/web": {
       "entry": ["src/pages/**/*.{astro,ts}"],
-      // @www/ui is imported from global.css, which knip doesn't read. The static @fontsource
-      // packages are read by path (require.resolve) for the link preview images.
-      "ignoreDependencies": [
-        "@www/ui",
-        "@fontsource/cormorant",
-        "@fontsource/plus-jakarta-sans",
-      ],
+      // @www/ui is imported from the stylesheets, which knip doesn't read. The static @fontsource
+      // package is read by path (require.resolve) for the link preview images.
+      "ignoreDependencies": ["@www/ui", "@fontsource/geist"],
     },
     "apps/api": {
       "entry": ["src/index.ts"],

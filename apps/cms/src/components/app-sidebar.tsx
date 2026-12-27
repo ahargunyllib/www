@@ -33,18 +33,16 @@ import { PublishPanel } from "./publish-panel";
 export const Brand = () => (
   <Link
     to="/"
-    className="text-heading text-foreground flex items-baseline gap-2 rounded-sm font-serif leading-tight font-semibold tracking-[-0.01em]"
+    className="text-foreground flex items-baseline gap-1.5 rounded-sm text-sm font-medium"
   >
     ahargunyllib.dev
-    <span className="text-faint font-sans text-xs font-medium tracking-[0.05em] uppercase">
-      CMS
-    </span>
+    <span className="text-muted-foreground font-normal">CMS</span>
   </Link>
 );
 
 const Group = ({ label, children }: { label: string; children: ReactNode }) => (
   <SidebarGroup>
-    <SidebarGroupLabel className="text-faint text-xs font-medium tracking-[0.05em] uppercase">
+    <SidebarGroupLabel className="text-muted-foreground font-normal">
       {label}
     </SidebarGroupLabel>
     <SidebarGroupContent>

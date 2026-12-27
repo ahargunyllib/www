@@ -1,103 +1,132 @@
 /*
- * Rendered Markdown: post bodies on the site, and the post preview in the CMS.
- * Needs tokens.css. The heading font, weight, and list markers are set here too
- * so the CMS, which resets those, shows a post the way the site does.
+ * Rendered Markdown: post bodies on the site, and the post editor and preview in the CMS.
+ * Needs tokens.css. Everything is one size, so weight, color, and space do the work. Fonts,
+ * weights, and list markers are set here too so the CMS, which resets those, shows a post the
+ * way the site does.
  */
 
 .prose {
+  max-width: var(--content-width);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
   line-height: var(--leading-relaxed);
-  max-width: 70ch;
+  font-synthesis: none;
+  overflow-wrap: break-word;
 }
 
-.prose h1,
-.prose h2,
-.prose h3,
-.prose h4,
-.prose h5,
-.prose h6 {
-  margin-top: var(--space-4);
-  margin-bottom: var(--space-2);
-  font-family: var(--font-serif);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: var(--leading-tight);
+.prose > * {
+  margin: 0;
 }
 
-.prose h1 {
-  font-size: var(--text-2xl);
+.prose > * + * {
+  margin-top: 1.6em;
 }
 
-.prose h2 {
-  font-size: var(--text-xl);
+.prose :is(h1, h2, h3, h4, h5, h6) {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 500;
+  letter-spacing: normal;
+  line-height: inherit;
+  text-wrap: balance;
+  scroll-margin-top: 24px;
 }
 
-.prose h3 {
-  font-size: var(--text-lg);
+.prose > * + :is(h1, h2) {
+  margin-top: 3.2em;
 }
 
-.prose p {
-  margin-bottom: var(--space-2);
+.prose :is(h3, h4, h5, h6) {
   color: var(--color-text-secondary);
 }
 
-.prose ul,
-.prose ol {
-  margin-bottom: var(--space-2);
-  padding-left: var(--space-6);
-  color: var(--color-text-secondary);
+.prose > :is(h1, h2, h3, h4, h5, h6) + * {
+  margin-top: 0.4em;
+}
+
+.prose strong {
+  font-weight: 500;
+}
+
+.prose :is(ul, ol) {
+  padding-inline-start: 1.25em;
 }
 
 .prose ul {
-  list-style: disc;
+  list-style: "–  ";
 }
 
 .prose ol {
   list-style: decimal;
 }
 
-.prose code {
-  font-family: var(--font-mono);
-  font-size: 0.9em;
-  background: var(--color-code-bg, rgba(127, 127, 127, 0.1));
-  padding: 0.2em 0.4em;
-  border-radius: 3px;
-}
-
-.prose pre {
-  margin-bottom: var(--space-2);
-  padding: var(--space-2);
-  background: var(--color-code-bg, rgba(127, 127, 127, 0.1));
-  border-radius: 6px;
-  overflow-x: auto;
-}
-
-.prose pre code {
-  background: none;
-  padding: 0;
-}
-
-.prose blockquote {
-  margin: var(--space-3) 0;
-  padding-left: var(--space-2);
-  border-left: 3px solid var(--color-border);
+.prose li::marker {
   color: var(--color-text-secondary);
-  font-style: italic;
+}
+
+.prose li + li,
+.prose li > * + * {
+  margin-top: 0.4em;
 }
 
 .prose a {
-  color: var(--color-text-primary);
+  color: inherit;
   text-decoration: underline;
-  text-decoration-color: var(--color-border);
-  transition: text-decoration-color 0.2s;
+  text-decoration-color: var(--color-border-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color 150ms ease;
 }
 
-.prose a:hover {
-  text-decoration-color: var(--color-text-primary);
+@media (hover: hover) {
+  .prose a:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+.prose code {
+  padding: 0.1em 0.3em;
+  background: var(--color-fill);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+
+.prose pre {
+  padding: 14px 16px;
+  background: var(--color-fill);
+  border-radius: 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.prose pre code {
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  overflow-wrap: normal;
+}
+
+.prose blockquote {
+  padding-inline-start: 1.25em;
+  border-inline-start: 1px solid var(--color-border-strong);
+  color: var(--color-text-secondary);
+}
+
+.prose blockquote > * + * {
+  margin-top: 0.8em;
 }
 
 .prose img {
   max-width: 100%;
   height: auto;
+}
+
+.prose hr {
+  border: none;
+  border-top: 1px solid var(--color-border);
 }
 
 /*
@@ -110,36 +139,32 @@
   display: block;
   max-width: 100%;
   overflow-x: auto;
-  margin-bottom: var(--space-2);
+  scrollbar-width: thin;
   border-collapse: collapse;
-  color: var(--color-text-secondary);
+  font-size: var(--text-small);
+  line-height: var(--leading-normal);
 }
 
-.prose th,
-.prose td {
-  min-width: 8rem;
-  padding: var(--space-1) var(--space-2);
+.prose :is(th, td) {
+  min-width: 176px;
+  padding: 8px 16px 8px 0;
   border-bottom: 1px solid var(--color-border);
   vertical-align: top;
 }
 
+.prose :is(th, td):first-child {
+  min-width: 104px;
+}
+
+.prose td:first-child {
+  color: var(--color-text-secondary);
+}
+
 .prose th {
-  color: var(--color-text-primary);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* Browsers center th. Start-align headers unless the Markdown sets the column's alignment. */
 .prose th:not([align]) {
   text-align: start;
-}
-
-.prose th:first-child,
-.prose td:first-child {
-  padding-left: 0;
-}
-
-.prose hr {
-  border: none;
-  border-top: 1px solid var(--color-border);
-  margin: var(--space-6) 0;
 }

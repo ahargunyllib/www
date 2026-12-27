@@ -1,0 +1,203 @@
+/* Tokens and prose styles come from @www/ui. */
+@import "@www/ui/tokens.css";
+@import "@www/ui/prose.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  font: 400 var(--text-body) / var(--leading-relaxed) var(--font-sans);
+  font-synthesis: none;
+  overflow-wrap: break-word;
+  scrollbar-color: var(--color-border-strong) transparent;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+h1,
+h2,
+h3 {
+  font-size: inherit;
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+ul {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color 150ms ease;
+}
+
+@media (hover: hover) {
+  a:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Room for a finger. Links in a sentence can only grow to the lines above and below them. */
+@media (pointer: coarse) {
+  a,
+  .card-trigger {
+    margin-inline: -4px;
+    padding: 2px 4px;
+  }
+
+  /* A word like "X" is too narrow to tap. */
+  .short {
+    margin-inline: -14px;
+    padding-inline: 14px;
+  }
+
+  .card a {
+    padding-block: 5px;
+  }
+}
+
+a,
+.card-trigger {
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--color-text-primary);
+  color: var(--color-bg);
+}
+
+/* The one column. Its first child is the header: the name, and a gray line under it. */
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 3.2em;
+  max-width: calc(var(--content-width) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: clamp(72px, 11vw, 144px) var(--gutter) 120px;
+}
+
+.home {
+  gap: 1.6em;
+}
+
+.home header {
+  padding-bottom: 1.6em;
+}
+
+.name {
+  font-weight: 500;
+}
+
+.muted {
+  color: var(--color-text-secondary);
+}
+
+/* The heading of a group of items, as on Writing and Uses. */
+.group-label {
+  padding-bottom: 1em;
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+
+/* A table may be wider than the text. It stays centered on the column. */
+.prose table {
+  position: relative;
+  left: 50%;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(760px, 100vw - 2 * var(--gutter));
+  transform: translateX(-50%);
+}
+
+/*
+ * Words that open a card. The dotted line means "more here"; a thin solid line is a link.
+ * scripts/cards.ts opens the cards and puts them next to their word.
+ */
+.card-trigger {
+  cursor: default;
+  text-decoration: underline dotted 1.5px var(--color-text-secondary);
+  text-underline-offset: 0.22em;
+}
+
+@media (hover: hover) {
+  .card-trigger:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+.card-trigger[aria-expanded="true"] {
+  text-decoration: underline solid 1px currentColor;
+}
+
+.card {
+  width: min(400px, 100vw - 2 * var(--gutter));
+  max-height: 70dvh;
+  position: absolute;
+  inset: auto;
+  margin: 0;
+  padding: 16px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  background: var(--color-surface);
+  border: 0;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 1px var(--color-border),
+    0 2px 4px rgb(0 0 0 / 0.04),
+    0 12px 32px rgb(0 0 0 / 0.1);
+  color: inherit;
+  font-size: var(--text-small);
+  line-height: var(--leading-normal);
+  text-wrap: pretty;
+}
+
+.card[data-side="top"] {
+  --from: 4px;
+}
+
+.card > * + *,
+.card li + li {
+  margin-top: 10px;
+}
+
+@media (max-width: 640px) {
+  .card {
+    width: calc(100vw - 2 * var(--gutter));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card:popover-open:not([data-instant]) {
+    animation: card-in 160ms var(--ease-out);
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--from, -4px));
+  }
+}

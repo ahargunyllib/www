@@ -62,6 +62,7 @@ const solution = defineCollection({
   loader: postLoader("solution"),
   schema: z.object({
     ...common,
+    excerpt: z.string().optional(),
     platform: z.enum(["codeforces", "leetcode", "atcoder", "tlx", "other"]),
     problemUrl: z.string(),
     difficulty,
@@ -72,6 +73,7 @@ const writeup = defineCollection({
   loader: postLoader("writeup"),
   schema: z.object({
     ...common,
+    excerpt: z.string().optional(),
     competition: z.string(),
     category: z.array(z.string()),
     difficulty: difficulty.optional(),

@@ -46,7 +46,7 @@ const PostPage = () => {
   }
   if (!post.data) {
     return (
-      <div className="max-w-(--content-width)">
+      <div className="max-w-page">
         <PageHeader back={<BackToPosts kind={kind} />} title="Loading…" />
         <FormSkeleton />
       </div>
@@ -74,11 +74,6 @@ const slugify = (title: string) =>
 /** A form value as text, or the fallback when it is empty or not a string. */
 const textOf = (value: unknown, fallback: string) =>
   typeof value === "string" && value !== "" ? value : fallback;
-
-const stringsOf = (value: unknown) =>
-  Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === "string")
-    : [];
 
 const isValues = (value: unknown): value is Values =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -222,7 +217,6 @@ const PostBody = ({
         <PostPreview
           title={textOf(form.values.title, "")}
           date={textOf(form.values.date, today())}
-          tags={stringsOf(form.values.tags)}
           body={textOf(form.values.body, "")}
         />
       </Suspense>

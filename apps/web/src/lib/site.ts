@@ -1,31 +1,48 @@
-import type { PublishedPost, SiteContent, SocialLink } from "@www/contracts";
+import { postKinds } from "@www/contracts";
+import type { PublishedPost, SocialLink, UsesCategory } from "@www/contracts";
 
 export const SITE_URL = "https://ahargunyllib.dev";
 
-export interface NavLink {
-  href: string;
-  label: string;
-}
-
-const postPages: { kind: PublishedPost["kind"]; link: NavLink }[] = [
-  { kind: "blog", link: { href: "/blogs", label: "Blog" } },
-  { kind: "writeup", link: { href: "/writeups", label: "Writeups" } },
-  { kind: "solution", link: { href: "/solutions", label: "Solutions" } },
+/** The groups of the Uses page, in order. */
+export const usesLabels: { category: UsesCategory; label: string }[] = [
+  { category: "hardware", label: "Hardware" },
+  { category: "os", label: "Operating system" },
+  { category: "software", label: "Software" },
 ];
 
-export const hasPosts = (
-  content: SiteContent,
-  kind: PublishedPost["kind"]
-): boolean => content.posts.some((post) => post.kind === kind);
+type Solution = Extract<PublishedPost, { kind: "solution" }>;
 
-/** Post pages that have at least one post. An empty page stays reachable but unlinked. */
-export const postNavLinks = (content: SiteContent): NavLink[] =>
-  postPages
-    .filter(({ kind }) => hasPosts(content, kind))
-    .map(({ link }) => link);
+export const platformLabels: Record<Solution["meta"]["platform"], string> = {
+  codeforces: "Codeforces",
+  leetcode: "LeetCode",
+  atcoder: "AtCoder",
+  tlx: "TLX",
+  other: "Other",
+};
 
-export const usesLink = (content: SiteContent): NavLink[] =>
-  content.uses.length > 0 ? [{ href: "/uses", label: "Uses" }] : [];
+export const postPath = (post: Pick<PublishedPost, "kind" | "slug">): string =>
+  `/${postKinds[post.kind].path}/${post.slug}`;
+
+/** What search results, link previews, and the feed say about a post. */
+export const postDescription = (post: PublishedPost): string => {
+  if (post.meta.excerpt !== undefined && post.meta.excerpt !== "") {
+    return post.meta.excerpt;
+  }
+  switch (post.kind) {
+    case "blog": {
+      return post.title;
+    }
+    case "writeup": {
+      return `${post.meta.competition} writeup: ${post.meta.category.join(", ")}.`;
+    }
+    case "solution": {
+      return `Solution to a ${post.meta.difficulty} ${platformLabels[post.meta.platform]} problem.`;
+    }
+    default: {
+      return "";
+    }
+  }
+};
 
 const TWITTER_HOSTS = new Set([
   "twitter.com",

@@ -1,9 +1,9 @@
 ---
 // Hidden page: not linked anywhere, noindex, and excluded from the sitemap.
-// Deliberately standalone (no shared Layout/Footer) so it reads as a
+// Deliberately standalone (no shared Layout, links to the rest of the site, or analytics) so it reads as a
 // self-contained offer for prospective clients and payment gateway reviewers.
 import "@/styles/fonts";
-import "@/styles/global.css";
+import "@/styles/site.css";
 
 import type { ServiceBillingUnit } from "@www/contracts";
 import { getContent } from "@/lib/content";
@@ -62,21 +62,19 @@ const lastUpdatedLabel = new Date(policiesLastUpdated).toLocaleDateString(
 );
 
 const navItems = [
-  { href: "#services", label: "Services" },
-  { href: "#process", label: "Process" },
-  { href: "#payment", label: "Payment" },
+  { href: "#services", label: "services" },
+  { href: "#process", label: "process" },
+  { href: "#payment", label: "payment" },
   ...servicePolicies.map((policy) => ({
     href: `#${policy.slug}`,
-    label: policy.title.split(" ")[0] ?? policy.title,
+    label: (policy.title.split(" ")[0] ?? policy.title).toLowerCase(),
   })),
-  { href: "#contact", label: "Contact" },
+  { href: "#contact", label: "contact" },
 ];
-
-const currentYear = new Date().getFullYear();
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="auto">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -87,11 +85,20 @@ const currentYear = new Date().getFullYear();
     <meta name="robots" content="noindex, nofollow">
     <link rel="canonical" href={pageUrl}>
 
-    <link rel="icon" type="image/x-icon" href="/favicon.ico">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-    <meta name="theme-color" content="#fafafa">
+    <!-- Match --color-bg in @www/ui/tokens.css. -->
+    <meta
+      name="theme-color"
+      content="#ffffff"
+      media="(prefers-color-scheme: light)"
+    >
+    <meta
+      name="theme-color"
+      content="#0f0f0f"
+      media="(prefers-color-scheme: dark)"
+    >
 
     <!-- Link previews when shared with clients (chat apps, email) -->
     <meta property="og:title" content={title}>
@@ -103,392 +110,174 @@ const currentYear = new Date().getFullYear();
     <meta name="twitter:card" content="summary_large_image">
   </head>
   <body>
-    <div class="page">
-      <header class="masthead">
-        <p class="eyebrow mono">{`${profile.name} · Freelance`}</p>
-        <nav class="page-nav" aria-label="On this page">
-          {navItems.map((item) => (
-              <a href={item.href} class="text-small">
-                {item.label}
-              </a>
-            ))}
-        </nav>
+    <main>
+      <header>
+        <p class="name">{profile.name}</p>
+        <p class="muted">Freelance in {profile.location}</p>
       </header>
 
-      <main>
-        <section class="hero">
+      <section class="stack">
+        <div>
           <h1>{servicesIntro.title}</h1>
-          <p class="lead">{servicesIntro.tagline}</p>
-          <p class="text-secondary">{servicesIntro.description}</p>
-          <div class="actions">
-            <a href={inquiryHref} class="button button-primary">
-              Start a project
-            </a>
-            <a href="#services" class="button">View services</a>
-          </div>
-        </section>
-
-        <section id="services" class="block">
-          <h2>Services</h2>
-          <div class="packages">
-            {servicePackages.map((item) => (
-                <article class="package" id={item.slug}>
-                  <h3 class="package-name">{item.name}</h3>
-                  <p class="package-summary text-secondary">{item.summary}</p>
-                  <div class="package-price">
-                    <span class="price-label text-small text-tertiary">
-                      Starting from
-                    </span>
-                    <span class="price-value">
-                      {priceFormatter.format(item.startingPrice)}
-                    </span>
-                    <span class="price-unit text-small text-secondary">
-                      {billingUnitLabels[item.billingUnit]}
-                    </span>
-                  </div>
-                  <p class="package-timeline mono text-tertiary">
-                    {item.timeline}
-                  </p>
-                  <ul class="package-includes">
-                    {item.includes.map((feature) => (
-                        <li>{feature}</li>
-                      ))}
-                  </ul>
-                </article>
-              ))}
-          </div>
-          <p class="note text-small text-secondary">{pricingNote}</p>
-        </section>
-
-        {featuredProjects.length > 0 && (
-            <section id="work" class="block">
-              <h2>Selected work</h2>
-              <div class="work-list">
-                {featuredProjects.map((project) => (
-                    <article class="work-item">
-                      <h3>{project.name}</h3>
-                      <p class="text-secondary">{project.description}</p>
-                      <p class="mono text-tertiary">
-                        {project.techStack.join(" · ")}
-                      </p>
-                      {(project.liveUrl ?? project.githubUrl) && (
-                        <div class="work-links">
-                          {project.liveUrl && (
-                            <a
-                              href={project.liveUrl}
-                              class="text-small"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              → Live
-                            </a>
-                          )}
-                          {project.githubUrl && (
-                            <a
-                              href={project.githubUrl}
-                              class="text-small"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              → GitHub
-                            </a>
-                          )}
-                        </div>
-                      )}
-                    </article>
-                  ))}
-              </div>
-            </section>
-          )}
-
-        <section id="process" class="block">
-          <h2>How we work together</h2>
-          <ol class="process">
-            {serviceProcess.map((step, index) => (
-                <li class="process-step">
-                  <span class="step-number mono text-tertiary">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <div>
-                    <h3>{step.title}</h3>
-                    <p class="text-secondary">{step.description}</p>
-                  </div>
-                </li>
-              ))}
-          </ol>
-        </section>
-
-        <section id="payment" class="block">
-          <h2>Payment terms</h2>
-          <ul class="terms-list">
-            {paymentTerms.map((term) => (
-                <li>{term}</li>
-              ))}
-          </ul>
-        </section>
-
-        {servicePolicies.map((policy) => (
-            <section id={policy.slug} class="block">
-              <h2>{policy.title}</h2>
-              <ul class="terms-list">
-                {policy.items.map((item) => (
-                    <li>{item}</li>
-                  ))}
-              </ul>
-            </section>
+          <p>{servicesIntro.tagline}</p>
+        </div>
+        <p>{servicesIntro.description}</p>
+        <p><a href={inquiryHref} class="button">Email me to start a project</a></p>
+        <nav aria-label="On this page" class="muted">
+          On this page: {navItems.map((item, index) => (
+            <>{index > 0 && ", "}<a href={item.href}>{item.label}</a></>
           ))}
+        </nav>
+      </section>
 
-        <p class="text-small text-tertiary">
-          Payment terms and policies last updated {lastUpdatedLabel}.
-        </p>
-
-        <section id="contact" class="block contact">
-          <h2>Let's talk about your project</h2>
-          <p class="text-secondary">{serviceContact.responseTime}</p>
-          <dl class="contact-list">
-            <div>
-              <dt class="text-small text-tertiary">Email</dt>
-              <dd>
-                <a href={inquiryHref}>{serviceContact.email}</a>
-              </dd>
-            </div>
-            {serviceContact.phone && (
-              <div>
-                <dt class="text-small text-tertiary">Phone / WhatsApp</dt>
-                <dd>
-                  <a href={`tel:+${phoneDigits}`}>{serviceContact.phone}</a>
-                  {" · "}
-                  <a
-                    href={`https://wa.me/${phoneDigits}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    WhatsApp
-                  </a>
-                </dd>
+      <section id="services">
+        <h2 class="group-label">Services</h2>
+        <div class="items">
+          {servicePackages.map((item) => (
+            <article id={item.slug}>
+              <h3>{item.name}</h3>
+              <p class="muted">
+                From {priceFormatter.format(item.startingPrice)}
+                {" "}{billingUnitLabels[item.billingUnit]}, {item.timeline.toLowerCase()}
+              </p>
+              <p class="summary">{item.summary}</p>
+              <div class="prose">
+                <ul>
+                  {item.includes.map((feature) => (
+                    <li>{feature}</li>
+                  ))}
+                </ul>
               </div>
-            )}
-            <div>
-              <dt class="text-small text-tertiary">Location</dt>
-              <dd>{serviceContact.location}</dd>
-            </div>
-          </dl>
-          <div class="actions">
-            <a href={inquiryHref} class="button button-primary">
-              Start a project
-            </a>
+            </article>
+          ))}
+          <p class="muted">{pricingNote}</p>
+        </div>
+      </section>
+
+      {featuredProjects.length > 0 && (
+        <section id="work">
+          <h2 class="group-label">Selected work</h2>
+          <div class="items">
+            {featuredProjects.map((project) => (
+              <article>
+                <h3>{project.name}</h3>
+                <p>{project.description}</p>
+                <p class="muted">{project.techStack.join(", ")}</p>
+                {(project.liveUrl ?? project.githubUrl) && (
+                  <p>
+                    {project.liveUrl && (
+                      <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">Open the live site</a>
+                    )}{project.liveUrl && project.githubUrl && ", "}{project.githubUrl && (
+                      <a href={project.githubUrl} target="_blank" rel="noopener noreferrer">Open on GitHub</a>
+                    )}
+                  </p>
+                )}
+              </article>
+            ))}
           </div>
         </section>
-      </main>
+      )}
 
-      <p class="colophon text-small text-tertiary">
-        © {currentYear}
-        {" "}
-        {profile.name}
+      <section id="process">
+        <h2 class="group-label">How we work together</h2>
+        <div class="prose">
+          <ol>
+            {serviceProcess.map((step) => (
+              <li>
+                <h3>{step.title}</h3>
+                <p>{step.description}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section id="payment">
+        <h2 class="group-label">Payment terms</h2>
+        <div class="prose">
+          <ul>
+            {paymentTerms.map((term) => (
+              <li>{term}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {servicePolicies.map((policy) => (
+        <section id={policy.slug}>
+          <h2 class="group-label">{policy.title}</h2>
+          <div class="prose">
+            <ul>
+              {policy.items.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ))}
+
+      <p class="muted">
+        Payment terms and policies last updated {lastUpdatedLabel}.
       </p>
-    </div>
+
+      <section id="contact">
+        <h2 class="group-label">Let’s talk about your project</h2>
+        <p>
+          Email me at <a href={inquiryHref}>{serviceContact.email}</a>{serviceContact.phone && (
+            <>, call <a href={`tel:+${phoneDigits}`}>{serviceContact.phone}</a>, or message me on <a
+              href={`https://wa.me/${phoneDigits}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >WhatsApp</a></>
+          )}. {serviceContact.responseTime}
+        </p>
+        <p class="muted">{profile.name}, {serviceContact.location}</p>
+      </section>
+    </main>
   </body>
 </html>
 
 <style>
-  .page {
-    max-width: 800px;
-    margin: 0 auto;
-  }
-
-  .masthead {
+  .stack,
+  .items {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-2);
-    padding-bottom: var(--space-2);
-    margin-bottom: var(--space-8);
-    border-bottom: 1px solid var(--color-border);
+    flex-direction: column;
+    gap: 1.6em;
   }
 
-  .eyebrow {
-    margin-bottom: 0;
-    color: var(--color-text-secondary);
+  .items {
+    gap: 2.4em;
   }
 
-  .page-nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-2);
-  }
-
-  .page-nav a {
-    border-bottom: none;
-    color: var(--color-text-secondary);
-  }
-
-  .hero {
-    margin-bottom: var(--section-spacing);
-  }
-
-  .lead {
-    font-size: var(--text-lg);
-    line-height: var(--leading-snug);
-    color: var(--color-text-primary);
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-top: var(--space-4);
-  }
-
+  /* The one button on the site: starting a project is what this page is for. */
   .button {
     display: inline-block;
-    padding: 12px var(--space-3);
-    font-size: var(--text-small);
-    font-weight: 500;
-    line-height: var(--leading-normal);
-    border: 1px solid var(--color-text-primary);
-    border-radius: 999px;
-  }
-
-  .button-primary {
-    background: var(--color-text-primary);
-    color: var(--color-bg);
-  }
-
-  .block {
-    margin-bottom: var(--section-spacing);
-  }
-
-  .packages {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: var(--space-3);
-  }
-
-  .package {
-    display: flex;
-    flex-direction: column;
-    padding: var(--space-4);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 12px;
-  }
-
-  .package-name {
-    font-size: var(--text-lg);
-  }
-
-  .package-summary {
-    margin-bottom: var(--space-3);
-  }
-
-  .package-price {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .price-value {
-    font-family: var(--font-serif);
-    font-size: var(--text-xl);
-    font-weight: 600;
-    line-height: var(--leading-snug);
-  }
-
-  .package-timeline {
-    margin: var(--space-2) 0;
-    padding-bottom: var(--space-2);
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .package-includes,
-  .terms-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding-left: 1.25em;
-    color: var(--color-text-secondary);
-  }
-
-  .package-includes {
-    font-size: var(--text-small);
-    line-height: var(--leading-normal);
-  }
-
-  .note {
-    margin-top: var(--space-3);
-    margin-bottom: 0;
-  }
-
-  .work-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-6);
-  }
-
-  .work-item p {
-    margin-bottom: var(--space-1);
-  }
-
-  .work-links {
-    display: flex;
-    gap: var(--space-2);
-  }
-
-  .process {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    list-style: none;
-  }
-
-  .process-step {
-    display: grid;
-    grid-template-columns: 40px 1fr;
-    gap: var(--space-2);
-  }
-
-  .step-number {
-    padding-top: 2px;
-  }
-
-  .process-step p {
-    margin-bottom: 0;
-  }
-
-  .contact {
-    padding-top: var(--space-6);
-    border-top: 1px solid var(--color-border);
-  }
-
-  .contact-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-
-  .contact-list dd {
     margin: 0;
+    padding: 9px 16px;
+    background: var(--color-text-primary);
+    border-radius: var(--radius-lg);
+    color: var(--color-bg);
+    font-weight: 500;
+    text-decoration: none;
+    transition: transform 160ms var(--ease-out);
   }
 
-  .colophon {
-    margin-bottom: 0;
+  .button:active {
+    transform: scale(0.97);
   }
 
-  @media (max-width: 640px) {
-    h1 {
-      font-size: var(--text-2xl);
-    }
+  .summary {
+    padding-block: 6px;
+    text-wrap: pretty;
+  }
 
-    .lead {
-      font-size: var(--text-h2);
-    }
+  /* The steps' titles are the text of the list; their descriptions are the detail. */
+  #process h3 {
+    color: inherit;
+  }
 
-    .package {
-      padding: var(--space-3);
-    }
-
-    .packages {
-      grid-template-columns: 1fr;
-    }
+  #process p {
+    margin-top: 0;
+    color: var(--color-text-secondary);
   }
 </style>

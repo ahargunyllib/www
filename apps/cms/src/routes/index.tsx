@@ -69,7 +69,7 @@ const Group = ({
 );
 
 const Overview = () => (
-  <div className="max-w-(--content-width)">
+  <div className="max-w-page">
     <PageHeader
       title="Content"
       description="Changes save right away. Publish rebuilds ahargunyllib.dev with them."

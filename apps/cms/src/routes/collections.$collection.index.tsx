@@ -237,7 +237,7 @@ const CollectionPage = () => {
   );
 
   return (
-    <div className="max-w-(--content-width)">
+    <div className="max-w-page">
       <PageHeader
         title={label}
         description="The site shows these in this order. Drag to reorder."
