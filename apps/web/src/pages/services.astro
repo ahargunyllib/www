@@ -6,6 +6,7 @@ import "@/styles/fonts";
 import "@/styles/site.css";
 
 import type { ServiceBillingUnit } from "@www/contracts";
+import FontPreload from "@/components/font-preload.astro";
 import { getContent } from "@/lib/content";
 
 const {
@@ -81,6 +82,7 @@ const navItems = [
     <meta name="generator" content={Astro.generator}>
 
     <title>{title}</title>
+    <FontPreload/>
     <meta name="description" content={description}>
     <meta name="robots" content="noindex, nofollow">
     <link rel="canonical" href={pageUrl}>

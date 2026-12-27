@@ -4,6 +4,7 @@ import "@/styles/site.css";
 
 import { getContent } from "@/lib/content";
 import { SITE_URL, twitterHandle } from "@/lib/site";
+import FontPreload from "./font-preload.astro";
 import Umami from "./umami.astro";
 
 interface Props {
@@ -58,6 +59,7 @@ const jsonLd = {
     <meta name="generator" content={Astro.generator}>
 
     <title>{title}</title>
+    <FontPreload/>
     <meta name="description" content={description}>
     <link rel="canonical" href={canonicalUrl}>
     {noindex && <meta name="robots" content="noindex">}

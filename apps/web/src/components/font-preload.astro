@@ -1,0 +1,7 @@
+---
+// Starts the font every page uses with the stylesheet, not after it, so text rarely shows in
+// another font first. Geist Mono waits, since only code needs it.
+import geist from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
+---
+
+<link rel="preload" href={geist} as="font" type="font/woff2" crossorigin>
