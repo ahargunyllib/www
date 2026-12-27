@@ -19,8 +19,9 @@ export const PageHeader = ({
   <header
     className={cn(
       "mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 md:pt-10",
+      // The shadow covers the focus rings of fields scrolling under it, which are wider than it is.
       sticky &&
-        "md:bg-background md:sticky md:top-0 md:z-10 md:border-b md:pb-5"
+        "md:bg-background md:sticky md:top-0 md:z-10 md:border-b md:pb-5 md:shadow-[-4px_0_var(--background),4px_0_var(--background)]"
     )}
   >
     <div className="min-w-0 grow basis-52">
