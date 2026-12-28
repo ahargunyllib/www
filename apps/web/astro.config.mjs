@@ -5,6 +5,7 @@ import { defineConfig } from "astro/config";
 
 import { getContent } from "./src/lib/content.ts";
 import { imageSizesPlugin } from "./src/lib/image-sizes.ts";
+import { shortLinks } from "./src/lib/short-links.ts";
 
 // Pages that are reachable by direct link only (also marked noindex)
 const hiddenPages = ["/services"];
@@ -31,6 +32,10 @@ export default defineConfig({
     }),
   },
   integrations: [
+    shortLinks(async () => {
+      const content = await getContent();
+      return content.shortLinks;
+    }),
     sitemap({
       filter: (page) =>
         !hiddenPages.some((path) => new URL(page).pathname.startsWith(path)),

@@ -466,6 +466,38 @@ describe("the site's content", () => {
     expect(await content.checkContent(db)).toEqual([]);
   });
 
+  test("short links must have their own slugs", async () => {
+    const link = { slug: "cv", url: "https://example.com/cv.pdf" };
+    await content.createEntry(db, "shortLinks", link);
+    const site = await content.siteContent(db);
+    expect(site.shortLinks).toEqual([link]);
+    const second = await content.createEntry(db, "shortLinks", link);
+
+    // Each record is valid alone; the clash only shows across them.
+    expect(await content.checkContent(db)).toEqual([
+      expect.objectContaining({
+        section: "Short links",
+        ref: { type: "entry", collection: "shortLinks", id: second.id },
+        path: "slug",
+        message: "Another short link already uses /l/cv",
+      }),
+    ]);
+
+    await db.delete(entry).where(eq(entry.collection, "shortLinks"));
+    expect(await content.checkContent(db)).toEqual([]);
+  });
+
+  test("short links only go to web addresses", async () => {
+    expect(
+      await errorCode(
+        content.createEntry(db, "shortLinks", {
+          slug: "x",
+          url: "ftp://example.com/cv.pdf",
+        })
+      )
+    ).toBe("BAD_REQUEST");
+  });
+
   test("drafts aren't in it", async () => {
     const draft = await content.createPost(db, blogPost({ title: "Secret" }));
     const site = await content.siteContent(db);
