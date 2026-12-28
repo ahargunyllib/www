@@ -9,6 +9,7 @@ The site's content lives in D1, not in files. `apps/web` is static and reads it 
 - **Adding a field** needs no migration: records are JSON validated against these schemas. Make it optional, or give existing records a value, because `site.content` validates every record and a record that no longer fits fails the web build.
 - **Adding a section**: add its schema to `singletons` or `collections` and to `SiteContent`. The CMS picks it up from the registry; the web page reads it from `getContent()` in `apps/web/src/lib/content.ts`.
 - **Checks across records** go in `CheckedSiteContent` in `intro.ts`, which the build and the publish check both use. It fails on a home page Intro link such as `project:tuntas` that matches no record, so renaming or deleting a mentioned project or job blocks publishing until the Intro is fixed.
+- **Short links** (`shortLinks`) make `ahargunyllib.dev/l/<slug>` redirect. The site build writes them to `dist/_redirects` (`apps/web/src/lib/short-links.ts`), which Alchemy sends to Cloudflare as redirect rules, so they change on publish like any content. Two links with one slug fail the check.
 - **Posts** (blog, solution, writeup) are Markdown with kind-specific `meta`. `apps/web/src/content.config.ts` loads them into Astro collections so pages keep `getCollection()` and `render()`. A `scheduled` post goes live at `publishAt`: the api's cron (every 5 minutes, `scheduled` in `apps/api/src/index.ts`) marks it published and, when publishing is set up, rebuilds the site.
 
 ## Writing content

@@ -184,6 +184,21 @@ export const ServicePolicy = z.object({
 });
 export type ServicePolicy = z.infer<typeof ServicePolicy>;
 
+/** ahargunyllib.dev/l/<slug> redirects to `url`. The site build writes them as Cloudflare redirects. */
+export const ShortLink = z.object({
+  slug: slug(
+    "Slug",
+    "The short address: ahargunyllib.dev/l/<slug>. Changing it breaks links already shared."
+  ),
+  url: z
+    .url({
+      protocol: /^https?$/u,
+      error: "URL must be a full http:// or https:// address",
+    })
+    .meta({ title: "URL", description: "Where the link goes.", widget: "url" }),
+});
+export type ShortLink = z.infer<typeof ShortLink>;
+
 // Posts: Markdown documents with a kind-specific set of extra fields.
 
 /** Drafts stay off the site. Scheduled posts become published at `publishAt`, and the site rebuilds. */
@@ -283,6 +298,7 @@ export const CollectionKey = z.enum([
   "servicePackages",
   "serviceProcess",
   "servicePolicies",
+  "shortLinks",
 ]);
 export type CollectionKey = z.infer<typeof CollectionKey>;
 
@@ -328,6 +344,12 @@ export const collections = {
     schema: ServicePolicy,
     titleField: "title",
     subtitleField: "slug",
+  },
+  shortLinks: {
+    label: "Short links",
+    schema: ShortLink,
+    titleField: "slug",
+    subtitleField: "url",
   },
 } as const satisfies Record<
   CollectionKey,
@@ -382,6 +404,7 @@ export const SiteContent = z.object({
   servicePackages: z.array(ServicePackage),
   serviceProcess: z.array(ServiceProcessStep),
   servicePolicies: z.array(ServicePolicy),
+  shortLinks: z.array(ShortLink),
   posts: z.array(PublishedPost),
 });
 export type SiteContent = z.infer<typeof SiteContent>;

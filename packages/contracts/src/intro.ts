@@ -148,5 +148,18 @@ export const CheckedSiteContent = SiteContent.superRefine(
     for (const message of problems) {
       context.addIssue({ code: "custom", path: ["profile", "intro"], message });
     }
+    // Cloudflare follows the first rule for a path, so a second link with the same slug would
+    // never be reached.
+    const seen = new Set<string>();
+    for (const [index, link] of content.shortLinks.entries()) {
+      if (seen.has(link.slug)) {
+        context.addIssue({
+          code: "custom",
+          path: ["shortLinks", index, "slug"],
+          message: `Another short link already uses /l/${link.slug}`,
+        });
+      }
+      seen.add(link.slug);
+    }
   }
 );
