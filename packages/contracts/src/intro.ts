@@ -1,5 +1,10 @@
 import { SiteContent } from "./content.ts";
-import type { Experience, Project } from "./content.ts";
+import type {
+  Achievement,
+  Experience,
+  ExperienceType,
+  Project,
+} from "./content.ts";
 
 // The home page's paragraphs, as written in Profile's Intro. Markdown-style links, where a target
 // such as project:tuntas opens a card with that record's details instead of another page.
@@ -8,8 +13,10 @@ import type { Experience, Project } from "./content.ts";
 export type IntroCard =
   | { type: "experience"; item: Experience }
   | { type: "project"; item: Project }
+  | { type: "achievement"; item: Achievement }
   | { type: "experiences"; items: Experience[] }
   | { type: "projects"; items: Project[] }
+  | { type: "achievements"; items: Achievement[] }
   | { type: "uses" };
 
 export type IntroPart =
@@ -23,7 +30,21 @@ export interface Intro {
   problems: string[];
 }
 
-type IntroRecords = Pick<SiteContent, "experiences" | "projects" | "uses">;
+type IntroRecords = Pick<
+  SiteContent,
+  "experiences" | "projects" | "achievements" | "uses"
+>;
+
+/** Jobs are work. Volunteer roles and communities get sentences and lists of their own. */
+export type ExperienceGroup = "work" | "volunteer" | "community";
+
+export const experienceGroup = (type: ExperienceType): ExperienceGroup =>
+  type === "volunteer" || type === "community" ? type : "work";
+
+/** The link target that lists a group's records the intro doesn't mention. */
+export const restTarget = (
+  group: ExperienceGroup | "project" | "achievement"
+): string => `${group === "work" ? "experience" : group}:rest`;
 
 const LINK = /\[(?<text>[^\]]+)\]\((?<target>[^()\s]+)\)/gu;
 const PAGE_LINK = /^(?:https?:\/\/|mailto:|\/)/u;
@@ -37,9 +58,9 @@ const slugOf = (name: string) =>
     .replaceAll(/[^a-z0-9]+/gu, "-")
     .replaceAll(/^-|-$/gu, "");
 
-/** The link target that opens a record's card, such as project:tuntas. */
+/** The link target that opens a record's card, such as project:tuntas or achievement:hackvidia. */
 export const cardTarget = (
-  type: "experience" | "project",
+  type: "experience" | "project" | "achievement",
   name: string
 ): string => `${type}:${slugOf(name)}`;
 
@@ -48,7 +69,7 @@ const targetsIn = (intro: string) =>
     Array.from(intro.matchAll(LINK), (match) => match.groups?.target ?? "")
   );
 
-/** The first record of each name, so an organization's newest role gets the card. */
+/** The first record of each name, so an organization's newest role, or a competition's newest result, gets the card. */
 const byTarget = <T>(items: T[], targetOf: (item: T) => string) => {
   const found = new Map<string, T>();
   for (const item of items) {
@@ -68,21 +89,43 @@ export const readIntro = (intro: string, records: IntroRecords): Intro => {
   const projects = byTarget(records.projects, (item) =>
     cardTarget("project", item.name)
   );
+  const achievements = byTarget(records.achievements, (item) =>
+    cardTarget("achievement", item.competition)
+  );
   const mentioned = targetsIn(intro);
   const shown = new Set<unknown>(
-    [...experiences, ...projects]
+    [...experiences, ...projects, ...achievements]
       .filter(([target]) => mentioned.has(target))
       .map(([, item]) => item)
   );
+  const unmentioned = <T>(items: T[]) =>
+    items.filter((item) => !shown.has(item));
+
+  const listFor = (target: string): IntroCard | undefined => {
+    for (const group of ["work", "volunteer", "community"] as const) {
+      if (target === restTarget(group)) {
+        const items = unmentioned(
+          records.experiences.filter(
+            (item) => experienceGroup(item.type) === group
+          )
+        );
+        return items.length > 0 ? { type: "experiences", items } : undefined;
+      }
+    }
+    if (target === restTarget("project")) {
+      const items = unmentioned(records.projects);
+      return items.length > 0 ? { type: "projects", items } : undefined;
+    }
+    if (target === restTarget("achievement")) {
+      const items = unmentioned(records.achievements);
+      return items.length > 0 ? { type: "achievements", items } : undefined;
+    }
+    return undefined;
+  };
 
   const cardFor = (target: string): IntroCard | undefined => {
-    if (target === `experience:${REST}`) {
-      const items = records.experiences.filter((item) => !shown.has(item));
-      return items.length > 0 ? { type: "experiences", items } : undefined;
-    }
-    if (target === `project:${REST}`) {
-      const items = records.projects.filter((item) => !shown.has(item));
-      return items.length > 0 ? { type: "projects", items } : undefined;
+    if (target.endsWith(`:${REST}`)) {
+      return listFor(target);
     }
     if (target === "uses:all") {
       return records.uses.length > 0 ? { type: "uses" } : undefined;
@@ -92,7 +135,11 @@ export const readIntro = (intro: string, records: IntroRecords): Intro => {
       return { type: "experience", item: experience };
     }
     const project = projects.get(target);
-    return project && { type: "project", item: project };
+    if (project) {
+      return { type: "project", item: project };
+    }
+    const achievement = achievements.get(target);
+    return achievement && { type: "achievement", item: achievement };
   };
 
   const problems: string[] = [];

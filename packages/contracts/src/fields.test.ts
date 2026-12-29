@@ -17,7 +17,13 @@ describe("describeFields", () => {
     });
     expect(byName.type).toMatchObject({
       widget: "select",
-      options: ["full-time", "internship", "contract", "volunteer"],
+      options: [
+        "full-time",
+        "internship",
+        "contract",
+        "volunteer",
+        "community",
+      ],
     });
     expect(byName.description?.widget).toBe("textarea");
     expect(byName.technologies?.widget).toBe("list");

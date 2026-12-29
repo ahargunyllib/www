@@ -1,5 +1,11 @@
 ---
-import type { Experience, IntroCard, Project, UsesCategory } from "@www/contracts";
+import type {
+  Achievement,
+  Experience,
+  IntroCard,
+  Project,
+  UsesCategory,
+} from "@www/contracts";
 import { getContent } from "@/lib/content";
 import { usesLabels } from "@/lib/site";
 
@@ -30,6 +36,10 @@ const years = ({ startDate, endDate }: Experience) => {
 };
 
 const projectUrl = (project: Project) => project.liveUrl ?? project.githubUrl;
+
+/** "24-hour hackathon by Arkavidia ITB, 2026" */
+const heldBy = ({ format, organizer, year }: Achievement) =>
+  `${format === undefined || format === "" ? "By" : `${format} by`} ${organizer}, ${year}`;
 
 const firstSentence = (text: string) => text.split(/(?<=[.!?])\s/u)[0] ?? text;
 
@@ -74,6 +84,20 @@ const usesNames = (category: UsesCategory) =>
     </>
   )}
 
+  {card.type === "achievement" && (
+    <>
+      <div>
+        <p class="name">{card.item.competition}</p>
+        <p class="muted">{heldBy(card.item)}</p>
+      </div>
+      <p>{card.item.result}</p>
+      {card.item.description && <p>{card.item.description}</p>}
+      {card.item.url && (
+        <p><a href={card.item.url}>See the details</a></p>
+      )}
+    </>
+  )}
+
   {card.type === "experiences" && (
     <ul>
       {card.items.map((item) => (
@@ -97,6 +121,23 @@ const usesNames = (category: UsesCategory) =>
             )}
           </p>
           <p class="muted">{firstSentence(item.description)}</p>
+        </li>
+      ))}
+    </ul>
+  )}
+
+  {card.type === "achievements" && (
+    <ul>
+      {card.items.map((item) => (
+        <li>
+          <p>
+            {item.url === undefined ? (
+              item.competition
+            ) : (
+              <a href={item.url}>{item.competition}</a>
+            )}
+          </p>
+          <p class="muted">{item.result}, {item.year}</p>
         </li>
       ))}
     </ul>
