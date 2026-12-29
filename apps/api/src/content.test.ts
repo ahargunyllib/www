@@ -487,6 +487,27 @@ describe("the site's content", () => {
     expect(await content.checkContent(db)).toEqual([]);
   });
 
+  test("achievements reach the site, and need a year", async () => {
+    const achievement = {
+      result: "3rd place",
+      competition: "Hackvidia",
+      category: "hackathon",
+      format: "24-hour hackathon",
+      organizer: "Arkavidia ITB",
+      year: 2026,
+    };
+    await content.createEntry(db, "achievements", achievement);
+    const site = await content.siteContent(db);
+    expect(site.achievements).toEqual([achievement]);
+
+    const { year: _, ...withoutYear } = achievement;
+    expect(
+      await errorCode(content.createEntry(db, "achievements", withoutYear))
+    ).toBe("BAD_REQUEST");
+
+    await db.delete(entry).where(eq(entry.collection, "achievements"));
+  });
+
   test("short links only go to web addresses", async () => {
     expect(
       await errorCode(

@@ -1,12 +1,16 @@
 import { describe, expect, test } from "vite-plus/test";
 
-import type { Experience, Project } from "./content.ts";
+import type { Achievement, Experience, Project } from "./content.ts";
 import { cardTarget, readIntro } from "./intro.ts";
 
-const experience = (organization: string, role = "Engineer"): Experience => ({
+const experience = (
+  organization: string,
+  role = "Engineer",
+  type: Experience["type"] = "full-time"
+): Experience => ({
   organization,
   role,
-  type: "full-time",
+  type,
   startDate: "2026-01",
   endDate: null,
   description: "What it was.",
@@ -20,17 +24,41 @@ const project = (name: string): Project => ({
   techStack: [],
 });
 
+const achievement = (competition: string, year = 2026): Achievement => ({
+  result: "Finalist",
+  competition,
+  category: "hackathon",
+  organizer: "A university",
+  year,
+});
+
 const records = {
   experiences: [
     experience("POSGYM DIGITAL ASIA"),
     experience("TEDx", "Lead"),
     experience("TEDx", "Frontend"),
+    experience("HOLOGY", "Backend", "volunteer"),
+    experience("BCC", "Frontend", "community"),
   ],
   projects: [project("Tuntas"), project("Padukan"), project("MarkView")],
+  achievements: [
+    achievement("Hackvidia"),
+    achievement("Technoscape", 2025),
+    achievement("Technoscape", 2024),
+  ],
   uses: [],
 };
 
 const read = (intro: string) => readIntro(intro, records);
+
+/** The organizations a list link shows. */
+const listed = (target: string) => {
+  const [paragraph] = read(`[x](${target})`).paragraphs;
+  const card = paragraph?.[0]?.type === "card" ? paragraph[0].card : null;
+  return card?.type === "experiences"
+    ? card.items.map((item) => item.organization)
+    : [];
+};
 
 describe("readIntro", () => {
   test("splits paragraphs on blank lines and joins wrapped lines", () => {
@@ -86,9 +114,42 @@ describe("readIntro", () => {
     });
   });
 
+  test("opens a competition's newest result, and lists the rest", () => {
+    const [paragraph] = read(
+      "[Technoscape](achievement:technoscape)[{count} more](achievement:rest)"
+    ).paragraphs;
+    expect(paragraph).toEqual([
+      {
+        type: "card",
+        text: "Technoscape",
+        card: { type: "achievement", item: records.achievements[1] },
+      },
+      {
+        type: "card",
+        text: "two more",
+        card: {
+          type: "achievements",
+          items: [records.achievements[0], records.achievements[2]],
+        },
+      },
+    ]);
+  });
+
+  test("lists jobs, volunteer roles, and communities apart", () => {
+    expect(listed("experience:rest")).toEqual([
+      "POSGYM DIGITAL ASIA",
+      "TEDx",
+      "TEDx",
+    ]);
+    expect(listed("volunteer:rest")).toEqual(["HOLOGY"]);
+    expect(listed("community:rest")).toEqual(["BCC"]);
+  });
+
   test.each([
     "[Gone](project:gone)",
     "[tools](uses:all)",
+    "[Gone](achievement:gone)",
+    "[h](volunteer:rest)[h](experience:hology)",
     "[click](javascript:alert`1`)",
     "[a](project:tuntas)[b](project:padukan)[c](project:markview)[d](project:rest)",
   ])("reports a link that leads nowhere: %s", (intro) => {

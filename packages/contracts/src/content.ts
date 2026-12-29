@@ -49,7 +49,7 @@ export const Profile = z.object({
   intro: z.string().trim().optional().meta({
     title: "Intro",
     description:
-      "The home page's paragraphs, with a blank line between them. [words](https://example.com) is a link. [words](project:tuntas) and [words](experience:entrefine) open a card with that record's details. project:rest and experience:rest list the ones you don't mention, and {count} in their words becomes how many. uses:all lists your tools. Leave empty to have the page write itself from Bio, Experience, and Projects.",
+      "The home page's paragraphs, with a blank line between them. [words](https://example.com) is a link. [words](project:tuntas), [words](experience:entrefine), and [words](achievement:hackvidia) open a card with that record's details. project:rest, achievement:rest, experience:rest (jobs), volunteer:rest, and community:rest list the ones you don't mention, and {count} in their words becomes how many. uses:all lists your tools. Leave empty to have the page write itself from Bio, Experience, Projects, and Achievements.",
     widget: "textarea",
   }),
   bio: longText("Bio", "Opens the home page while Intro is empty."),
@@ -89,13 +89,18 @@ export const ExperienceType = z.enum([
   "internship",
   "contract",
   "volunteer",
+  "community",
 ]);
 export type ExperienceType = z.infer<typeof ExperienceType>;
 
 export const Experience = z.object({
   role: text("Role"),
   organization: text("Organization"),
-  type: ExperienceType.meta({ title: "Type" }),
+  type: ExperienceType.meta({
+    title: "Type",
+    description:
+      "Volunteer is unpaid work for an event or a cause. Community is a club or society you belong to, such as a student organization.",
+  }),
   startDate: month("Start"),
   endDate: month("End", "Leave empty while it is ongoing.").nullable(),
   description: longText("Description"),
@@ -123,6 +128,43 @@ export const Project = z.object({
   }),
 });
 export type Project = z.infer<typeof Project>;
+
+export const AchievementCategory = z.enum([
+  "hackathon",
+  "ctf",
+  "competitive-programming",
+  "other",
+]);
+export type AchievementCategory = z.infer<typeof AchievementCategory>;
+
+/** A competition result or award. */
+export const Achievement = z.object({
+  result: text("Result", "Such as 3rd place, Finalist, or 6th of 35."),
+  competition: text("Competition", "The event's name, such as Hackvidia."),
+  category: AchievementCategory.meta({ title: "Category" }),
+  format: z.string().trim().optional().meta({
+    title: "Format",
+    description: "Such as 24-hour hackathon, or Jeopardy and boot2root.",
+  }),
+  organizer: text("Organizer", "Who held it, such as Arkavidia ITB."),
+  year: z
+    .number({ error: "Year is required" })
+    .int("Year must be a whole number")
+    .min(2000, "Year must be 2000 or later")
+    .max(2100, "Year must be 2100 or earlier")
+    .meta({ title: "Year" }),
+  description: z.string().trim().optional().meta({
+    title: "Description",
+    description: "What you built or solved there.",
+    widget: "textarea",
+  }),
+  url: z.url().optional().meta({
+    title: "URL",
+    description: "A certificate, an announcement, or the project.",
+    widget: "url",
+  }),
+});
+export type Achievement = z.infer<typeof Achievement>;
 
 export const SocialCategory = z.enum([
   "development",
@@ -293,6 +335,7 @@ export const singletons = {
 export const CollectionKey = z.enum([
   "experiences",
   "projects",
+  "achievements",
   "socialLinks",
   "uses",
   "servicePackages",
@@ -314,6 +357,12 @@ export const collections = {
     schema: Project,
     titleField: "name",
     subtitleField: "description",
+  },
+  achievements: {
+    label: "Achievements",
+    schema: Achievement,
+    titleField: "competition",
+    subtitleField: "result",
   },
   socialLinks: {
     label: "Social links",
@@ -399,6 +448,7 @@ export const SiteContent = z.object({
   services: Services,
   experiences: z.array(Experience),
   projects: z.array(Project),
+  achievements: z.array(Achievement),
   socialLinks: z.array(SocialLink),
   uses: z.array(UseItem),
   servicePackages: z.array(ServicePackage),

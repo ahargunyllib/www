@@ -1,5 +1,10 @@
-import { cardTarget } from "@www/contracts";
-import type { SiteContent, SocialLink } from "@www/contracts";
+import { cardTarget, experienceGroup, restTarget } from "@www/contracts";
+import type {
+  Experience,
+  ExperienceGroup,
+  SiteContent,
+  SocialLink,
+} from "@www/contracts";
 
 // The home page's words when Profile's Intro is empty, and the contact lines after it.
 
@@ -9,44 +14,78 @@ const list = new Intl.ListFormat("en", { type: "conjunction" });
 
 /** "[A](project:a), [B](project:b), and [two more](project:rest)" */
 const cardLinks = (
-  type: "experience" | "project",
+  type: "experience" | "project" | "achievement",
   names: string[],
-  total: number
+  total: number,
+  rest: string
 ) => {
   const links = names.map((name) => `[${name}](${cardTarget(type, name)})`);
   return list.format(
-    total > names.length ? [...links, `[{count} more](${type}:rest)`] : links
+    total > names.length ? [...links, `[{count} more](${rest})`] : links
   );
 };
+
+const groupSentence: Record<ExperienceGroup, string> = {
+  work: "I’ve worked at",
+  volunteer: "I’ve volunteered at",
+  community: "I’ve been part of",
+};
+
+/** "I’ve worked at [A](experience:a) and [B](experience:b)." for one group, or false when it's empty. */
+const experienceSentence = (
+  experiences: Experience[],
+  group: ExperienceGroup
+) => {
+  const items = experiences.filter(
+    (item) => experienceGroup(item.type) === group
+  );
+  const organizations = [
+    ...new Set(items.map((item) => item.organization)),
+  ].slice(0, NAMED);
+  return (
+    organizations.length > 0 &&
+    `${groupSentence[group]} ${cardLinks("experience", organizations, items.length, restTarget(group))}.`
+  );
+};
+
+const sentences = (...parts: (string | false)[]) =>
+  parts.filter((part) => part !== false).join(" ");
 
 /** An intro made from the records, in the format readIntro reads. */
 export const defaultIntro = ({
   experiences,
   projects,
+  achievements,
   uses,
-}: SiteContent): string => {
-  const organizations = [
-    ...new Set(experiences.map((item) => item.organization)),
-  ].slice(0, NAMED);
+}: Pick<
+  SiteContent,
+  "experiences" | "projects" | "achievements" | "uses"
+>): string => {
   // Projects ticked Featured in the CMS lead. Until any is, the first ones do.
   const featured = projects.filter((project) => project.featured === true);
   const named = (featured.length > 0 ? featured : projects)
     .slice(0, NAMED)
     .map((project) => project.name);
+  const competitions = [
+    ...new Set(achievements.map((item) => item.competition)),
+  ].slice(0, NAMED);
 
   return [
-    organizations.length > 0 &&
-      `I’ve worked at ${cardLinks("experience", organizations, experiences.length)}.`,
-    named.length > 0 &&
-      `I’ve made ${cardLinks("project", named, projects.length)}.`,
-    [
+    experienceSentence(experiences, "work"),
+    experienceSentence(experiences, "volunteer"),
+    experienceSentence(experiences, "community"),
+    sentences(
+      named.length > 0 &&
+        `I’ve made ${cardLinks("project", named, projects.length, restTarget("project"))}.`,
+      competitions.length > 0 &&
+        `My competition results include ${cardLinks("achievement", competitions, achievements.length, restTarget("achievement"))}.`
+    ),
+    sentences(
       "I write about what I learn on [the writing page](/writing).",
-      uses.length > 0 && "Here are [the tools I use](uses:all).",
-    ]
-      .filter((sentence) => sentence !== false)
-      .join(" "),
+      uses.length > 0 && "Here are [the tools I use](uses:all)."
+    ),
   ]
-    .filter((paragraph) => paragraph !== false)
+    .filter((paragraph) => paragraph !== false && paragraph !== "")
     .join("\n\n");
 };
 
