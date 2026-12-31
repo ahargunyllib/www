@@ -20,7 +20,7 @@ catalog:
   "@better-auth/mcp": ^1.7.30
   "@better-auth/oauth-provider": ^1.7.30
   "@cloudflare/workers-types": ^5.20261216.1
-  "@effect/platform-node": ^4.2.0
+  "@effect/platform-node": ^4.2.2
   "@fontsource-variable/geist": ^5.3.1
   "@fontsource-variable/geist-mono": ^5.3.1
   "@fontsource/geist": ^5.3.1
@@ -58,7 +58,7 @@ catalog:
   # Drizzle 1.0 is a release candidate: pin exact versions and bump both together.
   drizzle-kit: 1.0.0-rc.6
   drizzle-orm: 1.0.0-rc.6
-  effect: ^4.2.0
+  effect: ^4.2.2
   hono: ^4.13.23
   knip: ^6.56.2
   lucide-react: ^1.94.0
